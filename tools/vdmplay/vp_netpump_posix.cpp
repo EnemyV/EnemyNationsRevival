@@ -10,9 +10,9 @@
 //   - writeArmed:  set when FD_WRITE is (re)requested; cleared after one FD_WRITE,
 //                  so a perpetually-writable socket is NOT selected-for-write every
 //                  pump (which would busy-loop). The engine re-arms when it has
-//                  more to send (it re-calls ConfigureSocket -> vpNetSelectSet).
-//   - FD_READ vs FD_CLOSE: a readable connected socket is MSG_PEEK'd — 0 bytes
-//                  (or a hard error) => FD_CLOSE, >0 => FD_READ.
+//                  more to send (vpNetSelectArmWrite).
+//   - FD_READ vs FD_CLOSE: stream sockets use MSG_PEEK to detect EOF; readable
+//                  datagram sockets always dispatch FD_READ.
 //---------------------------------------------------------------------------
 #ifndef _WIN32
 
@@ -40,6 +40,7 @@ struct Reg {
     void*              hWnd = nullptr;
     long               mask = 0;
     bool               connecting = false;  // FD_CONNECT pending
+    bool               datagram = false;
     bool               writeArmed = false;  // fire one FD_WRITE on next writable
 };
 
@@ -82,7 +83,13 @@ void vpNetSelectSet(SOCKET s, vpSelectDispatchFn fn, void* ctx, void* hWnd, long
         g_reg.erase(s);
         return;
     }
-    Reg& r = g_reg[s];
+    auto registration = g_reg.emplace(s, Reg{});
+    Reg& r = registration.first->second;
+    if (registration.second) {
+        int type = 0;
+        socklen_t size = sizeof(type);
+        r.datagram = getsockopt(s, SOL_SOCKET, SO_TYPE, &type, &size) == 0 && type == SOCK_DGRAM;
+    }
     r.fn   = fn;
     r.ctx  = ctx;
     r.hWnd = hWnd;
@@ -91,6 +98,14 @@ void vpNetSelectSet(SOCKET s, vpSelectDispatchFn fn, void* ctx, void* hWnd, long
         r.connecting = true;         // resolve on the first writable/error edge
     if (mask & FD_WRITE && !r.connecting)
         r.writeArmed = true;         // one FD_WRITE once it's sendable
+}
+
+void vpNetSelectArmWrite(SOCKET s)
+{
+    std::lock_guard<std::mutex> lk(g_mtx);
+    auto it = g_reg.find(s);
+    if (it != g_reg.end() && (it->second.mask & FD_WRITE))
+        it->second.writeArmed = true;
 }
 
 void vpNetSelectClear(SOCKET s)
@@ -209,7 +224,7 @@ int vpNetPumpPosix(int timeout_ms)
                 // received fine). A datagram socket has no connection to close anyway.
                 // When readable, fall through to the readability test, which emits FD_READ
                 // (data) — a genuine peer close still surfaces there as MSG_PEEK == 0.
-                if (!isR) {
+                if (!isR && !r.datagram) {
                     emit(FD_CLOSE, soerr);
                     // Edge-emulate FD_CLOSE like FD_WRITE (fire ONCE): a closed peer
                     // stays "readable" forever under level-triggered select(), so
@@ -226,6 +241,8 @@ int vpNetPumpPosix(int timeout_ms)
             if (isR) {
                 if (r.mask & FD_ACCEPT) {
                     emit(FD_ACCEPT, 0);
+                } else if (r.datagram) {
+                    if (r.mask & FD_READ) emit(FD_READ, 0);
                 } else {
                     char b;
                     ssize_t pk = recv(s, &b, 1, MSG_PEEK);
@@ -283,7 +300,11 @@ struct TestState {
     // last event seen per socket (FD_*), plus role tags
     SOCKET lis = (SOCKET)-1, cli = (SOCKET)-1, srv = (SOCKET)-1;
     bool accepted = false, connected = false, gotRead = false, gotClose = false;
-    bool cliSent = false;
+    int writes = 0;
+    size_t sent = 0;
+    size_t received = 0;
+    char payload[2] = { 'h', 'i' };
+    char incoming[2] = {};
 };
 
 long testDispatch(void* ctx, SOCKET s, void* /*hWnd*/, long lParam)
@@ -301,12 +322,20 @@ long testDispatch(void* ctx, SOCKET s, void* /*hWnd*/, long lParam)
             vpNetSelectSet(srv, testDispatch, ctx, nullptr, FD_READ | FD_CLOSE);
         }
     } else if (s == t->cli && ev == FD_CONNECT) {
-        t->connected = true;
+        t->connected = WSAGETSELECTERROR(lParam) == 0;
+    } else if (s == t->cli && ev == FD_WRITE) {
+        ++t->writes;
+        if (t->sent < sizeof(t->payload) && send(s, t->payload + t->sent, 1, 0) == 1)
+            ++t->sent;
     } else if (s == t->srv && ev == FD_READ) {
-        char buf[64];
-        recv(t->srv, buf, sizeof(buf), 0);   // drain so FD_READ doesn't re-fire
-        t->gotRead = true;
-        // Close the server end to provoke FD_CLOSE on the client.
+        const ssize_t count = recv(s, t->incoming + t->received, sizeof(t->incoming) - t->received, 0);
+        if (count <= 0)
+            return 0;
+        t->received += static_cast<size_t>(count);
+        if (t->received < sizeof(t->incoming))
+            return 0;
+        t->gotRead = memcmp(t->incoming, t->payload, sizeof(t->incoming)) == 0;
+        // Close the server end once it has drained all the data.
         vpNetSelectClear(t->srv);
         close(t->srv);
         t->srv = (SOCKET)-1;
@@ -346,19 +375,23 @@ int vpNetPumpSelfTest()
     vpNetSelectSet(t.cli, testDispatch, &t, nullptr,
                    FD_CONNECT | FD_READ | FD_WRITE | FD_CLOSE);
 
-    // 3. Drive the pump: accept -> connect -> client sends -> server reads+closes
-    //    -> client sees close. Bounded so a regression can't hang the build.
+    // A writable socket should stay quiet until the producer asks for another event.
+    bool rearmed = false;
+    bool idleWrite = false;
     for (int i = 0; i < 400 && !(t.accepted && t.connected && t.gotRead && t.gotClose); ++i) {
         vpNetPumpPosix(10);
-        if (t.connected && !t.cliSent) {
-            send(t.cli, "hi", 2, 0);
-            t.cliSent = true;
+        if (t.writes && !rearmed) {
+            vpNetPumpPosix(0);
+            idleWrite = t.writes != 1;
+            vpNetSelectArmWrite(t.cli);
+            rearmed = true;
         }
     }
 
     int rc = 0;
     if (!t.accepted)  rc = 10;
     else if (!t.connected) rc = 11;
+    else if (idleWrite || t.writes != 2) rc = 14;
     else if (!t.gotRead)   rc = 12;
     else if (!t.gotClose)  rc = 13;
 

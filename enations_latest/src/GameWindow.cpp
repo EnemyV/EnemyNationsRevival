@@ -624,9 +624,15 @@ static bool MacBarsHidden() {
 // SDL keyboard focus lags that by our grace period, so the self-heal must ask AppKit.
 static bool MacAppIsActive() {
     auto send0 = (void* (*)(void*, void*))objc_msgSend;
-    auto sendBRet = (bool (*)(void*, void*))objc_msgSend;
+    // Apple Clang defines the Objective-C BOOL ABI for the target.
+#if __OBJC_BOOL_IS_BOOL
+    using MacBool = bool;
+#else
+    using MacBool = signed char;
+#endif
+    auto sendBRet = (MacBool (*)(void*, void*))objc_msgSend;
     void* app = send0(objc_getClass("NSApplication"), sel_registerName("sharedApplication"));
-    return app && sendBRet(app, sel_registerName("isActive"));
+    return app && sendBRet(app, sel_registerName("isActive")) != 0;
 }
 
 // Counterpart of HideMacDockBar: hand the Dock and menu bar back to the system

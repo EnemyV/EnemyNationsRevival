@@ -308,6 +308,7 @@ const std::unordered_map<UINT, std::string>& string_table() {
         { IDS_NO_EMBASSY,              "You must build an embassy if you wish to change your diplomatic relations" },
         { IDH_AREA_CANT_BLDG_NEXT,     "Can't lower/raise ground to match adjoining building." },
         { IDH_AREA_CANT_WATER_NEXT,    "Can't lower ground to match adjoining water." },
+        { IDH_AREA_CANT_BLDG_RIVER_NEXT, "Can't lower/raise ground to match adjoining river or building." },
         { IDH_AREA_CANT_VEH_IN_WAY,    "Can't build over the vehicle in the way." },
         { IDH_AREA_CANT_ON_WATER,      "Cannot build this building on water." },
         { IDH_AREA_CANT_NO_WATER,      "This building must be partially on water." },

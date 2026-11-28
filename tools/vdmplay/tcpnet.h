@@ -189,6 +189,7 @@ public:
         CNetAddress *GetRemoteAddress();
 
         BOOL Send(LPVOID data, DWORD dataSize, DWORD flags);
+        BOOL SendPendingConnectData(CNetLink& target) override;
 
         DWORD Receive(LPVOID buf, DWORD bufSize);
 

@@ -2679,7 +2679,7 @@ void CVehicle::UnloadCarrier() {
                 _head = ::Rotate(aiDir[iHead], _sub, _carTail);
                 iHead++;
             } while ((iHead <= 4) && ((theVehicleHex._GetVehicle(_head) != NULL) ||
-                                      (theBuildingHex._GetBuilding(_sub) != NULL)));
+                                      (theBuildingHex._GetBuilding(_head) != NULL)));
 
             // if dest didn't work we go to the next sub
             _dest = _head;

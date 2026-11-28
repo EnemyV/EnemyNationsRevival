@@ -40,6 +40,8 @@
 #include "SaveCompat.h"
 #include "SDL2CreateStatus.h"
 #include "stdafx.h"
+#include <memory>
+#include <vector>
 #include "en_logpath.h"   // EnLogPath - logs to the launch dir, not the exe dir
 #include "enprobes.h"   // EN_SAVE_PROBES
 #include "terrain.inl"
@@ -140,7 +142,6 @@ void CPlayer::ctor( )
     // Edicts v1 (civ-wide): no edicts active, all mults neutral (see RecomputeEdictMults).
     m_dwEdicts            = 0;
     m_fEdictFuelCarry     = 0.0f;   // runtime-only fractional gas-surcharge carry (not reset per recompute)
-    m_bAutoRsrchPending   = FALSE;  // runtime-only AutoResearch set_rsrch-in-flight guard
     m_iSweepMillis          = 0;      // runtime-only Resonance Sweep timer phase
     m_uSweepRand          = 1;      // runtime-only Resonance Sweep private RNG (1 == the CRT seed)
     m_bSweepLit           = FALSE;  // runtime-only: no lit ring outstanding
@@ -179,6 +180,7 @@ void CPlayer::ctor( )
     m_fDefense        = 1.0;
     m_fPopMod         = 0.0;
     m_fFoodMod        = 0.0;
+    m_opportunity.reset();
     m_dwAiHdl         = 0;
     m_iTheirRelations = m_iRelations = RELATIONS_NEUTRAL;
     m_iRsrchHave                     = 0;
@@ -451,10 +453,11 @@ void CPlayer::SetLocal( BYTE bLocal )
         m_bMe = FALSE;
 }
 
-void CPlayer::SetAiHdl( DWORD_PTR dwHdl )
+void CPlayer::SetAiHdl( DWORD_PTR dwHdl, std::weak_ptr<const AiOpportunityFire> policy )
 {
 
     ASSERT_STRICT_VALID( this );
+    m_opportunity = std::move(policy);
     ai.dwHdl = m_dwAiHdl = dwHdl;
 }
 
@@ -1145,36 +1148,17 @@ void CPlayer::SeedHRFromHist( )
 
 void CPlayer::Research( int iNumSec )
 {
-    // AutoResearch edict: when idle, auto-start the cheapest available topic. Runs only for the
-    // owning client (Research() is called under IsLocal(), mainloop.cpp) and starts research via
-    // the set_rsrch net command — server-authoritative, so all clients set m_iRsrchItem the same
-    // way (identical path the AI + manual UI use). The pending guard posts EXACTLY ONCE per
-    // idle→active transition: the set_rsrch handler docks 10% of points when switching (iOn>0),
-    // so re-posting each loop would repeatedly penalise progress. It self-clears once research is
-    // active (item landed) or the edict is off; a human can't receive free techs, so the picked
-    // topic can't go stale in flight and leave the guard stuck.
-    if ( IsEdictActive( EDICT_AUTO_RESEARCH ) && ( m_iRsrchItem <= 0 ) )
+    // Research advances on the owning seat. Select locally just like the research dialog.
+    if ( IsEdictActive( EDICT_AUTO_RESEARCH ) && m_iRsrchItem == 0 )
     {
-        if ( !m_bAutoRsrchPending )
-        {
-            int       iBest    = 0;
-            long long iMinCost = 0x7FFFFFFFFFFFFFFFLL;   // 64-bit: m_iPtsRequired is
-            for ( int i = 1; i < theRsrch.GetSize( ); ++i )   // cheapest available; lowest index wins ties
-                if ( CanRsrch( i ) && theRsrch.ElementAt( i ).m_iPtsRequired < iMinCost )
-                {
-                    iMinCost = theRsrch.ElementAt( i ).m_iPtsRequired;
-                    iBest    = i;
-                }
-            if ( iBest > 0 )
-            {
-                CMsgRsrch msg( GetPlyrNum( ), iBest );
-                theGame.PostToServer( &msg, sizeof( msg ) );
-                m_bAutoRsrchPending = TRUE;
-            }
-        }
+        int best = 0;
+        const int topicCount = __min( GetRsrchSize( ), (int)theRsrch.GetSize( ) );
+        for ( int i = 1; i < topicCount; ++i )
+            if ( CanRsrch( i ) && ( best == 0 ||
+                 theRsrch.ElementAt( i ).m_iPtsRequired < theRsrch.ElementAt( best ).m_iPtsRequired ) )
+                best = i;
+        SetRsrchItem( best );
     }
-    else
-        m_bAutoRsrchPending = FALSE;   // research active, or edict off → allow the next auto-pick
 
     // negative garbage (saved corruption) must be CLEARED, not just skipped,
     // or the AI stays 'busy researching' forever (same deadlock as the OOB case)
@@ -1232,7 +1216,10 @@ void CPlayer::Research( int iNumSec )
         LONGLONG llRoll = pRs->m_iPtsDiscovered;
         if ( llRoll > 0x7FFFFFFF )
             llRoll = 0x7FFFFFFF;
-        if ( RandNum( (int)llRoll ) > pRi->m_iPtsRequired )
+        // Preserve the historical small-range rolls and use one draw at large costs.
+        const LONGLONG roll = llRoll < 65538 ? RandNum( (int)llRoll )
+                                             : RandNum( 32767 ) * llRoll / 32767;
+        if ( roll > pRi->m_iPtsRequired )
             bFoundIt = TRUE;
     }
 
@@ -1645,7 +1632,7 @@ void CPlayer::UpdateRacialAttributes( int iRsrch )
     case CRsrchArray::spot_1:
     case CRsrchArray::spot_2:
     case CRsrchArray::spot_3:
-        m_bSpotting = m_iRsrchItem - CRsrchArray::spot_1 + 1;
+        m_bSpotting = iRsrch - CRsrchArray::spot_1 + 1;
         m_bSpotting = __minmax( 0, 3, m_bSpotting );
         break;
     // spot_4..7 are appended at the END of the enum (not contiguous after spot_3),
@@ -1665,7 +1652,7 @@ void CPlayer::UpdateRacialAttributes( int iRsrch )
     case CRsrchArray::range_1:
     case CRsrchArray::range_2:
     case CRsrchArray::range_3:
-        m_bRange = m_iRsrchItem - CRsrchArray::range_1 + 1;
+        m_bRange = iRsrch - CRsrchArray::range_1 + 1;
         m_bRange = __minmax( 0, 3, m_bRange );
         break;
     // range_4 is appended at the END of the enum (not contiguous after range_3), so map it
@@ -1677,7 +1664,7 @@ void CPlayer::UpdateRacialAttributes( int iRsrch )
     case CRsrchArray::atk_1:
     case CRsrchArray::atk_2:
     case CRsrchArray::atk_3:
-        m_bAttack = m_iRsrchItem - CRsrchArray::atk_1 + 1;
+        m_bAttack = iRsrch - CRsrchArray::atk_1 + 1;
         m_bAttack = __minmax( 0, 3, m_bAttack );
         break;
     // atk_4..atk_8 are appended at the END of the enum -- same reason as range_4 above.
@@ -1702,13 +1689,13 @@ void CPlayer::UpdateRacialAttributes( int iRsrch )
     case CRsrchArray::def_1:
     case CRsrchArray::def_2:
     case CRsrchArray::def_3:
-        m_bDefense = m_iRsrchItem - CRsrchArray::def_1 + 1;
+        m_bDefense = iRsrch - CRsrchArray::def_1 + 1;
         m_bDefense = __minmax( 0, 3, m_bDefense );
         break;
     case CRsrchArray::acc_1:
     case CRsrchArray::acc_2:
     case CRsrchArray::acc_3:
-        m_bAccuracy = m_iRsrchItem - CRsrchArray::acc_1 + 1;
+        m_bAccuracy = iRsrch - CRsrchArray::acc_1 + 1;
         m_bAccuracy = __minmax( 0, 3, m_bAccuracy );
         break;
     }
@@ -1721,10 +1708,10 @@ void CPlayer::UpdateRemote( CNetSaveInfo* pMsg )
     m_iPplVeh    = pMsg->m_iPplVeh;
     m_iFood      = pMsg->m_iFood;
     m_iGas       = pMsg->m_iGas;
-    m_iRsrchItem = pMsg->m_iRsrchItem;
+    m_iRsrchItem = ( pMsg->m_iRsrchItem >= 0 && pMsg->m_iRsrchItem < GetRsrchSize( ) )
+                       ? pMsg->m_iRsrchItem : 0;
     if ( m_iRsrchItem > 0 )
     {
-        TRAP( );
         GetRsrch( m_iRsrchItem ).m_iPtsDiscovered = pMsg->m_iPtsDiscovered;
     }
 }
@@ -2246,6 +2233,7 @@ void CPlayer::Serialize( CArchive& ar )
         }
 
         m_bState  = created;
+        m_opportunity.reset();
         m_dwAiHdl = 0;
         m_iNetNum = 0;
 
@@ -3073,7 +3061,8 @@ void CGame::AiTakeOverPlayer( CPlayer* pPlr, BOOL bStartThread, BOOL bShowDlg )
     pPlr->SetState( CPlayer::ready );
     pPlr->SetNetNum( 0 );
 
-    m_lstAi.AddTail( pPlr );
+    if ( m_lstAi.Find( pPlr, NULL ) == NULL )
+        m_lstAi.AddTail( pPlr );
 
     if ( m_bServer )
     {
@@ -3498,50 +3487,34 @@ int CGame::LoadGame( CWnd* pPar, BOOL bReplace )
         int     iLen = fil.GetLength( );
         if ( iLen < 5 )
             throw SaveRejected{};
-        char*   pBuf = (char*)malloc( iLen );
-        if ( pBuf == NULL )
-            ThrowError( ERR_OUT_OF_MEMORY );
-        fil.Read( pBuf, iLen );
-        fil.Close( );
-
-        // decompress it
-        int   iDecompLen;
-        void* pDeComp = CoDec::Decompress( pBuf, iLen, iDecompLen );
-        free( pBuf );
-
-        // put it in a CMemFile
         CMemFile filMem;
-        filMem.Attach( (BYTE*)pDeComp, iDecompLen );
-
-        try
+        {
+            std::vector<char> compressed( iLen );
+            if ( fil.Read( compressed.data(), iLen ) != (UINT)iLen )
+                throw SaveRejected{};
+            fil.Close( );
+            int uncompressedSize = 0;
+            std::unique_ptr<void, decltype(&CoDec::FreeBuf)> data(
+                CoDec::Decompress( compressed.data(), iLen, uncompressedSize ), &CoDec::FreeBuf );
+            if ( !data || uncompressedSize <= 0 )
+                throw SaveRejected{};
+            // The compatibility memory file owns its own copy on all platforms.
+            filMem.Attach( static_cast<BYTE*>( data.get() ), uncompressedSize );
+        }
         {
             CArchive ar( &filMem, CArchive::load );
             LocalSaveGuard localSaveGuard;
-            Serialize( ar );
+            try {
+                Serialize( ar );
+            } catch ( CArchiveException* error ) {
+                error->Delete();
+                EnMessageBox( "The saved game is incomplete or unreadable.", MB_OK | MB_ICONSTOP );
+                throw SaveRejected{};
+            }
             if ( PerfHarnessPendingLoadPath() )
                 std::fprintf( stderr, "[P1-HARNESS] Serialize complete\n" );
             ar.Close( );
         }
-        catch ( ... )
-        {
-            BYTE* detached = filMem.Detach( );
-#ifndef _WIN32
-            free( detached ); // POSIX compatibility Detach returns a separate copy.
-#else
-            (void)detached; // MFC Detach returns pDeComp itself.
-#endif
-            CoDec::FreeBuf( pDeComp );
-            throw;
-        }
-
-        BYTE* detached = filMem.Detach( );
-#ifndef _WIN32
-        free( detached );
-#else
-        (void)detached;
-#endif
-        CoDec::FreeBuf( pDeComp );
-        filMem.Close( );
         theGame.m_sFileName = sSaveName;
         theGame.DecTry( );
     }
@@ -4023,6 +3996,17 @@ int CGame::SaveGame( CWnd* pPar )
         m_sFileName = (LPCSTR)dlg.GetPathName( );
     }
 
+    // Let in-flight Manage passes finish before taking the world lock they use.
+    // Nested saves and a worker that fails to drain leave the destination untouched.
+    if ( !myPauseAiPasses(10000) )
+    {
+        EnableAllWindows( NULL, TRUE );
+        EnMessageBox( strPrintf( EnLoadStdString( IDS_CANT_SAVE ).c_str(),
+                                 m_sFileName.c_str() ).c_str() );
+        return IDCANCEL;
+    }
+    struct ResumeAi { ~ResumeAi() { myResumeAiPasses(); } } resumeAi;
+
     // put up a message to say we are saving
     CDlgSaveMsg dlgMsg( pPar );
     dlgMsg.m_sText = strPrintf( EnLoadStdString( IDS_SAVE_NAME ).c_str(),
@@ -4036,10 +4020,6 @@ int CGame::SaveGame( CWnd* pPar )
     // disable all other windows
     theApp.m_wndMain._EnableGameWindows( FALSE );
 
-    // we grab the crit sec here not because we need it but because it
-    // will cause all AI threads to stop at a clean location so the CPU
-    // spends all it's time saving the game. It's ok if an AI keeps running,
-    // just slower.
     EnterCriticalSection( &cs );
 
     // now we ask for updated materials on all players - some may be late
@@ -4083,6 +4063,7 @@ int CGame::SaveGame( CWnd* pPar )
     EnPathWorkerQuiesceScope _pqSave;
 
     // we save it
+    int result = IDOK;
     try
     {
         theGame.IncTry( );
@@ -4138,6 +4119,7 @@ int CGame::SaveGame( CWnd* pPar )
 
     catch ( ... )
     {
+        result = IDCANCEL;
         std::string sMsg = strPrintf( EnLoadStdString( IDS_CANT_SAVE ).c_str(),
                                       m_sFileName.c_str() );
         EnMessageBox( sMsg.c_str() );
@@ -4153,7 +4135,7 @@ int CGame::SaveGame( CWnd* pPar )
     EnableAllWindows( NULL, TRUE );
     dlgMsg.DestroyWindow( );
 
-    return ( IDOK );
+    return result;
 }
 
 static std::string GetVerText( DWORD dwMaj, DWORD dwMin, DWORD dwVer, WORD wDbg, WORD wCht )

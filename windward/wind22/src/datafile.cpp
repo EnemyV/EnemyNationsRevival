@@ -57,7 +57,8 @@ static CString DataFileBesideExe( const char* pszLeaf ) {
 // data ROOT that holds the marker - the DIRECTORY, not the marker path - or "" when
 // there is none. Probed cwd-relative first (that is how the entry lookups themselves
 // resolve the patch dir) and then beside the exe, because the run directory and the exe
-// directory are not always the same folder. Opened with CFile, not the raw fopen of
+// directory are not always the same folder. Bundled data is the last fallback when
+// an upgrade leaves the configured patch directory absent. Opened with CFile, not the raw fopen of
 // DataFileExists: on POSIX CFile::Open normalises the backslash, fopen does not.
 //
 // It returns the ROOT because the caller has to be able to USE it. This helper used to
@@ -67,13 +68,15 @@ static CString DataFileBesideExe( const char* pszLeaf ) {
 // advertised could therefore never work (WinAstra review 16). One root is selected here
 // and _Init uses that same one for the entry probes.
 static CString LooseDataManifest( const char* pPatchDir ) {
-    if ( !pPatchDir || !*pPatchDir ) return CString( "" );
 
-    CString aRoot[ 2 ];
-    aRoot[ 0 ] = CString( pPatchDir );             // as configured: resolved against the cwd
-    aRoot[ 1 ] = DataFileBesideExe( pPatchDir );   // <exe dir>\<patch dir>, absolute
+    CString aRoot[ 3 ];
+    aRoot[ 0 ] = CString( pPatchDir ? pPatchDir : "" ); // as configured: resolved against the cwd
+    aRoot[ 1 ] = pPatchDir && *pPatchDir ? DataFileBesideExe( pPatchDir ) : CString( "" );   // <exe dir>\<patch dir>, absolute
+    // An upgrade can leave Game/Patch pointing at a removed installation. Keep
+    // valid configured roots first; only a missing marker reaches bundled data.
+    aRoot[ 2 ] = DataFileBesideExe( "data" );
 
-    for ( int iOn = 0; iOn < 2; iOn++ ) {
+    for ( int iOn = 0; iOn < 3; iOn++ ) {
         if ( aRoot[ iOn ].IsEmpty() ) continue;
         CFile test;
         if ( test.Open( aRoot[ iOn ] + "\\manifest.txt",

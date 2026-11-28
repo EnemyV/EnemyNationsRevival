@@ -1002,11 +1002,12 @@ void CConquerApp::StartAi() {
                     EnMpDiagLog( "StartAi: plyr=%d name='%s' state=replace -> AI takeover + cmd_to_ai broadcast",
                                  pPlr->GetPlyrNum(), pPlr->GetName() );
                 }
+                const int netId = pPlr->GetNetNum();
                 theGame.AiTakeOverPlayer(pPlr, TRUE);
-
-                // tell the world
-                CNetToAi msg(pPlr);
-                theGame.PostToAllClients(&msg, sizeof(msg), FALSE);
+                if (netId != 0) {
+                    CNetToAi msg(netId);
+                    theGame.PostToAllClients(&msg, sizeof(msg), FALSE);
+                }
             }
         }
 

@@ -1017,41 +1017,16 @@ void SDL2CreateNetDialog::OnOK() {
     EndDialog(1);
 }
 
-// Pre-fill the Join "Server Address" from the configured iServe / discovery server
-// (vdmplay.ini [vdmplay]RegistrationServerAddr — the registration daemon) so the user doesn't have
-// to know the INI. This restores the original game's intent of defaulting the join target to the
-// registration server; the original's built-in default (DEF_IP_REG_SERVER = "iserve.windward.net")
-// is long dead, so we use the operator-configured one instead. Host-only: the registration port
-// (1707) is engine-fixed and separate from this dialog's game Port (2346), so strip any :port.
-// Empty config -> the project's PUBLIC registration server (the operator's AWS iserve) —
-// "localhost" was useless as a shipped default (nobody runs a local iserve outside tests);
-// an unconfigured client should discover games on the public server out of the box.
-static const char* kPublicIServeAddr = "54.219.190.35";   // AWS iserve (:1707, engine-fixed)
-// A loopback / self address must NEVER be the client's shipped Join default. The
-// [vdmplay]RegistrationServerAddr key is a HOST-side knob: testers set it to
-// 127.0.0.1 so a locally-hosted game registers with a local iserve. That value
-// lives in the same vdmplay.ini the CLIENT reads for its Join default, so without
-// this guard a box that ever hosted-locally would offer 127.0.0.1 as the join
-// target — useless for a real client. New clients/installs must always default to
-// the public iserve; a tester wanting a local host still types it in by hand.
-static bool IsLoopbackAddr(const std::string& s) {
-    if (s.empty()) return true;
-    if (s == "localhost" || s == "::1" || s == "0.0.0.0") return true;
-    return s.compare(0, 4, "127.") == 0;   // 127.0.0.0/8
-}
+static const char* kPublicIServeAddr = "54.219.190.35";
+
 static std::string RegistrationDefaultAddr() {
     char buf[128] = {0};
     GetPrivateProfileString("vdmplay", "RegistrationServerAddr", "", buf, sizeof(buf), ".\\vdmplay.ini");
-    std::string s = buf;
-    // Strip a trailing :port — but only when there's exactly ONE colon. An
-    // IPv6 literal ("::1", "fe80::…") has several; the old first-colon strip
-    // turned "::1" into "" and handed the join dialog an empty address.
-    std::string::size_type c = s.find(':');
-    if (c != std::string::npos && c == s.rfind(':')) s = s.substr(0, c);
-    // Empty OR loopback -> the project's PUBLIC iserve. The client Join default is
-    // the discovery server, never self; loopback here is a host-side test artifact.
-    if (IsLoopbackAddr(s)) s = kPublicIServeAddr;
-    return s;
+    std::string address = buf;
+    const auto colon = address.find(':');
+    if (colon != std::string::npos && colon == address.rfind(':'))
+        address.resize(colon);
+    return address.empty() ? kPublicIServeAddr : address;
 }
 
 // ============================================================================
@@ -1820,27 +1795,16 @@ void SDL2SessionBrowseDialog::OnRefresh() {
     theNet.StartEnum();
 }
 
-// P5 — optional ISERVE registration server (cross-platform headless discovery).
-// If vdmplay.ini [vdmplay]RegistrationServerAddr is set, a HOST writes it to
-// [TCP]RegistrationAddress so the engine registers its session there (InitTcp ->
-// SetRegistrationAddress -> the host SendTo(m_registrationAddress) path), letting
-// clients on other subnets find it via the iserve daemon instead of LAN broadcast.
-// UNSET => RegistrationAddress stays empty => no registration => unchanged behavior
-// (LAN broadcast + direct Join). Registration port (1707) stays distinct from the
-// game-session port (2346). Clients point at the same server via the Join dialog's
-// Server Address field (already written to [TCP]ServerAddress).
+// Use the configured registry for hosting. Keep an existing engine address
+// when the shared setting only supplies the shipped public default.
 static void ApplyOptionalRegistrationServer() {
-    // Register the HOST with the SAME discovery server the Join dialog defaults to:
-    // RegistrationDefaultAddr() = vdmplay.ini [vdmplay]RegistrationServerAddr, else the
-    // public AWS iserve (kPublicIServeAddr). Previously this read the raw INI value and
-    // only wrote [TCP]RegistrationAddress when it was NON-EMPTY — so an unconfigured host
-    // (e.g. a fresh build dir with no vdmplay.ini) never registered, while CLIENTS still
-    // defaulted to the public iserve. Result: clients queried iserve and saw NO game
-    // (operator: "mac users can't see the game, they're pointed at 54.219.190.35").
-    // Host and client are now symmetric — both use the public iserve out of the box.
-    std::string regSrv = RegistrationDefaultAddr();
-    if (!regSrv.empty())
-        WritePrivateProfileString("TCP", "RegistrationAddress", regSrv.c_str(), ".\\vdmplay.ini");
+    const std::string address = RegistrationDefaultAddr();
+    if (address == kPublicIServeAddr) {
+        char configured[128] = {0};
+        if (GetPrivateProfileString("TCP", "RegistrationAddress", "", configured, sizeof(configured), ".\\vdmplay.ini"))
+            return;
+    }
+    WritePrivateProfileString("TCP", "RegistrationAddress", address.c_str(), ".\\vdmplay.ini");
 }
 
 // ============================================================================

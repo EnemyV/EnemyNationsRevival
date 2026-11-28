@@ -4,6 +4,9 @@
 #include "tdlog.h"
 #include "vpwinsk.h"
 #include <ctype.h>
+#ifndef _WIN32
+#include "vp_netpump_posix.h"
+#endif
 
 #ifdef _WIN32
 // Adapter enumeration for the advertised-address VPN guard (CTcpNet ctor):
@@ -41,7 +44,7 @@ static int gLogSocketFull = FALSE;
 class SockBuf
 {
 public:
- char m_buf[1024];
+ char m_buf[VP_MAXSENDDATA];
  unsigned m_size;
  DWORD    m_err;
  DWORD    m_lastDataTime;
@@ -49,28 +52,22 @@ public:
  DWORD  HasData(SOCKET s)
  {
 
-  unsigned pktLen;
-
   if (m_err)
    return 0;
 
-  if (m_size < 2)
-  {
-   // read the packet length
-   FillBuf(s, 2 - m_size);
-  }
+  if (m_size < sizeof(WORD))
+   FillBuf(s, sizeof(WORD) - m_size);
 
-  if (m_err)
+  if (m_err || m_size < sizeof(WORD))
    return 0;
 
-  // first word of packet contains it's size... get it
-  if (m_size >= 2)
+  WORD pktLen;
+  memcpy(&pktLen, m_buf, sizeof(pktLen));
+  if (pktLen < sizeof(VPMSGHDR) || pktLen > sizeof(m_buf))
   {
-   pktLen = *(WORD*) m_buf;
-   
-  }
-  else
+   m_err = WSAEMSGSIZE;
    return 0;
+  }
 
   if (m_size < pktLen)
   {
@@ -117,12 +114,14 @@ public:
     return;
 
    m_err = err;
+   return;
   }
 
-  if (s)
+  if (s > 0)
+  {
    m_lastDataTime = GetCurrentTime();
-  
-  m_size += s;
+   m_size += s;
+  }
  }
 
  SockBuf() 
@@ -1112,6 +1111,9 @@ CTcpNet::CTCPLink::~CTCPLink()
 
 BOOL CTcpNet::CTCPLink::EnqueueData(LPVOID data, DWORD dataSize, BOOL pfx)
 {
+ if (dataSize > VP_MAXSENDDATA - (pfx ? sizeof(WORD) : 0))
+  return FALSE;
+
  Datagram* d = new Datagram(data, (WORD) dataSize, pfx);
 
  if (!d)
@@ -1133,7 +1135,12 @@ BOOL CTcpNet::CTCPLink::EnqueueData(LPVOID data, DWORD dataSize, BOOL pfx)
  d->SetSum(calcsum(data, dataSize));
  m_queue.Add(d);
  if (m_state == CONNECTED)
+ {
+#ifndef _WIN32
+  vpNetSelectArmWrite(m_socket);
+#endif
   m_net->SuspendHost();
+ }
 
  return TRUE;
 }
@@ -1207,6 +1214,9 @@ void CTcpNet::OnTimer()
 
  while(NULL != (l = iter()))
  {
+  if (l->m_net != this || l->m_socket == INVALID_SOCKET)
+   continue;
+
   if ((l->m_state == CONNECTED) && l->m_queue.Count())
   {
    l->SendWaitingData();
@@ -1238,7 +1248,8 @@ void CTcpNet::CheckFlow()
 
  while(NULL != (l = iter()))
  {
-  if (l->m_queue.Count())
+  if (l->m_net == this && l->m_state == CONNECTED &&
+      l->m_socket != INVALID_SOCKET && l->m_queue.Count())
    return;
  }
 
@@ -1258,7 +1269,8 @@ void CTcpNet::CTCPLink::SendWaitingData()
  // arbitrary packet cap can leave a writable socket with an ever-growing
  // backlog and no new FD_WRITE edge. The snapshot bounds this call; partial
  // writes and WSAEWOULDBLOCK below retain the remainder for the next callback.
- unsigned maxSends = m_queue.Count();
+ const unsigned queued = m_queue.Count();
+ unsigned maxSends = queued;
  
  Datagram* d;
 
@@ -1332,6 +1344,9 @@ void CTcpNet::CTCPLink::SendWaitingData()
      Log(logBuf);
     }
     m_queue.Insert(d);
+#ifndef _WIN32
+    vpNetSelectArmWrite(m_socket);
+#endif
     break;
    }
 
@@ -1355,6 +1370,9 @@ void CTcpNet::CTCPLink::SendWaitingData()
     "CTcpLink::SendWaitingData(%d) partial send", m_socket); 
    Log(logBuf);
    m_queue.Insert(d);
+#ifndef _WIN32
+   vpNetSelectArmWrite(m_socket);
+#endif
    break;
   }
 
@@ -1372,6 +1390,10 @@ void CTcpNet::CTCPLink::SendWaitingData()
  }
  
  m_queue.Unlock();
+ // Notify the producer as soon as its connected queues drain. Waiting for
+ // the network timer here stalls new sends even after the writable callback.
+ if (queued && !m_queue.Count())
+  m_net->CheckFlow();
 }
   
 
@@ -1409,18 +1431,15 @@ BOOL CTcpNet::CTCPLink::Send(LPVOID data, DWORD dataSize, DWORD flags)
 {
  VPASSERT(m_state != DG);
  char logBuf[128];
- 
+
+ if (!data || !dataSize || dataSize > VP_MAXSENDDATA)
+  return FALSE;
+
  if (m_state == CONNECTING)
   return EnqueueData(data, dataSize, FALSE);
 
  if (m_queue.Count())
- {
-  if (EnqueueData(data, dataSize, FALSE))
-  {
-  // SendWaitingData();
-  }
-  return TRUE;
- }
+  return EnqueueData(data, dataSize, FALSE);
 
  int s;
 #if 0 
@@ -1471,6 +1490,23 @@ BOOL CTcpNet::CTCPLink::Send(LPVOID data, DWORD dataSize, DWORD flags)
      return Send(s + (LPSTR) data, dataSize - (DWORD) s, flags);
  }
 
+ return TRUE;
+}
+
+
+BOOL CTcpNet::CTCPLink::SendPendingConnectData(CNetLink& target)
+{
+ // Only a link still dialing is guaranteed to contain whole, unsent frames.
+ if (m_state != CONNECTING)
+  return TRUE;
+
+ while (Datagram* d = m_queue.Get())
+ {
+  BOOL sent = target.Send(d->m_data, d->m_size, VP_MUSTDELIVER);
+  delete d;
+  if (!sent)
+   return FALSE;
+ }
  return TRUE;
 }
 
@@ -1568,7 +1604,7 @@ DWORD CTcpNet::CTCPLink::ReceiveFrom(LPVOID data, DWORD dataSize, CNetAddress& n
  if (s == SOCKET_ERROR) 
  {
   err = WSAGetLastError();
-  if (err == WSAEWOULDBLOCK)
+  if (err == WSAEWOULDBLOCK || err == WSAEMSGSIZE)
    return 0;
 
   SetError(VPNET_ERR_WSOCK, err);
@@ -1601,11 +1637,15 @@ DWORD CTcpNet::CTCPLink::HasData()
   return 0;
  }
 
+ if (m_socket == INVALID_SOCKET)
+  return 0;
+
  byteCount = m_inBuffer->HasData(m_socket);
- 
- if (!byteCount && m_inBuffer->m_err)
+ if (m_inBuffer->m_err)
  {
   SetError(VPNET_ERR_WSOCK, m_inBuffer->m_err);
+  closesocket(m_socket);
+  m_socket = INVALID_SOCKET;
  }
 
  return byteCount;

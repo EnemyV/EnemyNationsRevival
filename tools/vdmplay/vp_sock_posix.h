@@ -87,6 +87,7 @@ typedef struct sockaddr    SOCKADDR;
 #define WSAEISCONN       EISCONN
 #define WSAEALREADY      EALREADY
 #define WSAECONNRESET    ECONNRESET
+#define WSAEMSGSIZE      EMSGSIZE
 #define WSANOTINITIALISED (-1)   // no winsock-init concept on POSIX; sentinel (never matches errno)
 #endif
 // ultoa() is a Windows CRT-ism; win32_compat provides _ultoa.

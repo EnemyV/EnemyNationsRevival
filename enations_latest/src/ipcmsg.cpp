@@ -77,7 +77,10 @@ void CMsgIPC::PostToClient ()
 	int iLen;
 	char * pBuf = ToBuf (&iLen);
 
-	if ( iLen > VP_MAXSENDDATA )
+    CPlayer* recipient = theGame.GetPlayerByPlyr( m_iTo );
+    const int maxLength = VP_MAXSENDDATA - ( !theGame.AmServer() && recipient && recipient->IsAI()
+                                             ? (int)sizeof( CMsgAiMsg ) : 0 );
+    if ( iLen > maxLength )
 		{
 		TRAP ();
 		EnMessageBox( IDS_MAX_MAIL, MB_OK );
@@ -85,11 +88,9 @@ void CMsgIPC::PostToClient ()
 		return;
 		}
 
-	if (pBuf != NULL)
-		{
-		theGame.PostClientToClient ( theGame.GetPlayerByPlyr (m_iTo), (CMsgIPC *) pBuf, iLen);
-		delete [] pBuf;
-		}
+    if ( pBuf && recipient )
+        theGame.PostClientToClient( recipient, (CMsgIPC*)pBuf, iLen );
+    delete[] pBuf;
 }
 
 // BUGBUG for testing, this is CObject derived but

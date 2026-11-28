@@ -485,7 +485,7 @@ void CConquerApp::Log( char const* pText )
     fflush( m_pLogFile );
 }
 
-BOOL CConquerApp::InitInstance( )
+CConquerApp::StartupResult CConquerApp::InitializeGame( ) try
 {
 #ifdef LOGGINGON
     OutputDebugStringA( "InitInstance\n" );
@@ -709,7 +709,7 @@ BOOL CConquerApp::InitInstance( )
     wc.hCursor       = LoadStandardCursor( IDC_ARROW );
     wc.lpszClassName = m_sClsName.c_str();
     if ( !::RegisterClass( &wc ) ) {  // Phase 4c prep: was AfxRegisterClass
-        return FALSE;
+        return StartupResult::Failed;
     }
 
     HWND hPrevWnd = ::FindWindow( m_sClsName.c_str(), m_sAppName.c_str() );
@@ -773,7 +773,7 @@ BOOL CConquerApp::InitInstance( )
                 // anyone who deliberately wants two. Windows keeps its FindWindow+prompt.
                 fprintf( stderr, "[singleton] another Second Chance instance is running — "
                                  "refusing to start a second copy (set EN_ALLOW_MULTI=1 to override)\n" );
-                return ( FALSE );
+                return StartupResult::Stopped;
             }
         }
     }
@@ -782,7 +782,7 @@ BOOL CConquerApp::InitInstance( )
         if ( EnMessageBox( IDS_MULT_INST, MB_YESNO | MB_ICONQUESTION ) == IDYES )
         {
             ::SetForegroundWindow( hPrevWnd );
-            return ( FALSE );
+            return StartupResult::Stopped;
         }
 
     // set up exception handling
@@ -803,12 +803,12 @@ BOOL CConquerApp::InitInstance( )
 
     // set it up
     if ( !InitWindwardLib2( ) )
-        return ( FALSE );
+        return StartupResult::Failed;
 
     if ( CNetApi::GetVersion( ) < 0x01000021 )
     {
         EnMessageBox( IDS_VDMPLAY_VER, MB_OK | MB_ICONSTOP );
-        return ( FALSE );
+        return StartupResult::Failed;
     }
     // SDL_mixer version (MSS version check removed)
 
@@ -872,7 +872,7 @@ BOOL CConquerApp::InitInstance( )
     {
         if ( EnMessageBoxOnce( IDS_ERROR_LOW_PHYS_MEM, MB_YESNO | MB_ICONSTOP | MB_TASKMODAL, "Warnings", "LessThan8Meg" ) !=
              IDYES )
-            return ( 0 );
+            return StartupResult::Stopped;
         Log( "Error: Not enough physical memory to run" );
         m_wndMain.UpdateWindow( );
     }
@@ -881,7 +881,7 @@ BOOL CConquerApp::InitInstance( )
         std::string sNum = IntToStr( MEM_NEEDED_BASE );
         std::string sText = strPrintf( EnLoadStdString( IDS_ERROR_LOW_VIRT_MEM ).c_str(), sNum.c_str() );
         if ( EnMessageBoxOnce( sText.c_str(), MB_YESNO | MB_ICONSTOP | MB_TASKMODAL, "Warnings", "LessThan8Meg" ) != IDYES )
-            return ( 0 );
+            return StartupResult::Stopped;
         Log( "Error: Not enough virtual memory to run" );
         m_wndMain.UpdateWindow( );
     }
@@ -889,7 +889,7 @@ BOOL CConquerApp::InitInstance( )
     {
         if ( EnMessageBoxOnce( IDS_ERROR_LOW_AVAIL_MEM, MB_YESNO | MB_ICONSTOP | MB_TASKMODAL, "Warnings",
                          "NotEnoughFreeMem" ) != IDYES )
-            return ( 0 );
+            return StartupResult::Stopped;
         m_wndMain.UpdateWindow( );
     }
 
@@ -1014,7 +1014,7 @@ BOOL CConquerApp::InitInstance( )
     do
     {
         if ( !theDataFile.Init( GameDataFile, VER_RIFF, bErr ) )
-            return ( 0 );
+            return StartupResult::Failed;
         m_wndMain.UpdateWindow( );
         theDataFile.SetCountryCode( m_iLangCode );
 
@@ -1077,7 +1077,7 @@ BOOL CConquerApp::InitInstance( )
                                           sName.c_str(), sNum1.c_str(),
                                           GameDataName, sNum2.c_str() );
             if ( EnMessageBox( sMsg.c_str(), MB_YESNO | MB_ICONSTOP ) != IDYES )
-                return ( 0 );
+                return StartupResult::Failed;
             bErr = TRUE;
         }
     } while ( bErr );
@@ -1127,7 +1127,7 @@ BOOL CConquerApp::InitInstance( )
             {
                 Log( "Expired 1" );
                 EnMessageBox( IDS_DEMO_OVER, MB_OK | MB_ICONSTOP );
-                return ( 0 );
+                return StartupResult::Stopped;
             }
 
             // fix for bug in old setup
@@ -1146,7 +1146,7 @@ BOOL CConquerApp::InitInstance( )
                 TRAP( );
                 Log( "Expired 2" );
                 EnMessageBox( IDS_DEMO_OVER, MB_OK | MB_ICONSTOP );
-                return ( 0 );
+                return StartupResult::Stopped;
             }
 
             if ( dwTyp != REG_DWORD )
@@ -1154,7 +1154,7 @@ BOOL CConquerApp::InitInstance( )
                 TRAP( );
                 Log( "Expired 3" );
                 EnMessageBox( IDS_DEMO_OVER, MB_OK | MB_ICONSTOP );
-                return ( 0 );
+                return StartupResult::Stopped;
             }
 
             // if it's 41 then we need to set it
@@ -1176,7 +1176,7 @@ BOOL CConquerApp::InitInstance( )
                 strftime( sBuf, sizeof(sBuf), "Installed: %x", localtime( &tInstalled ) );
                 Log( sBuf );
                 EnMessageBox( IDS_DEMO_OVER, MB_OK | MB_ICONSTOP );
-                return ( 0 );
+                return StartupResult::Stopped;
             }
 
             RegCloseKey( key );
@@ -1208,7 +1208,7 @@ BOOL CConquerApp::InitInstance( )
                 strftime( sBuf, sizeof(sBuf), "Installed: %x", localtime( &iTime ) );
                 Log( sBuf );
                 EnMessageBox( IDS_DEMO_OVER, MB_OK | MB_ICONSTOP );
-                return ( 0 );
+                return StartupResult::Stopped;
             }
         }
     }
@@ -1217,7 +1217,7 @@ BOOL CConquerApp::InitInstance( )
 
     // do we have a CD?
     if ( !CheckForCD( ) )
-        return ( 0 );
+        return StartupResult::Failed;
 
     // shareware notice
     if ( IsShareware( ) )
@@ -1231,20 +1231,20 @@ BOOL CConquerApp::InitInstance( )
             if ( EnMessageBox( sMsg.c_str(), MB_YESNO | MB_ICONSTOP ) != IDYES )
             {
                 EnWriteProfileInt( "Game", "NumDemo", iTry );
-                return ( 0 );
+                return StartupResult::Stopped;
             }
         }
 
         CDlgLicense dlgLic( 4 );
         if ( dlgLic.DoModal( ) != IDOK )
-            return ( 0 );
+            return StartupResult::Stopped;
         m_wndMain.UpdateWindow( );
     }
     else if ( theApp.IsSecondDisk( ) )
     {
         CDlgLicense dlgLic( 5 );
         if ( dlgLic.DoModal( ) != IDOK )
-            return ( 0 );
+            return StartupResult::Stopped;
         m_wndMain.UpdateWindow( );
     }
 
@@ -1284,14 +1284,14 @@ BOOL CConquerApp::InitInstance( )
         wc.hInstance     = ::GetModuleHandle( NULL );  // Phase 4c prep: was AfxGetInstanceHandle
         wc.lpszClassName = "RedText";
         if ( !RegisterClass( &wc ) )
-            return ( FALSE );
+            return StartupResult::Failed;
         memset( &wc, 0, sizeof( wc ) );
         wc.lpfnWndProc   = PerBarProc;
         wc.cbWndExtra    = 2;
         wc.hInstance     = ::GetModuleHandle( NULL );  // Phase 4c prep: was AfxGetInstanceHandle
         wc.lpszClassName = "dcPerBar";
         if ( !RegisterClass( &wc ) )
-            return ( FALSE );
+            return StartupResult::Failed;
         Log( "Window classes registered" );
 //        }
 
@@ -1678,17 +1678,17 @@ BOOL CConquerApp::InitInstance( )
     catch ( int iErr )
     {
         CatchNum( iErr );
-        return ( 0 );
+        return iErr == ERR_TLP_QUIT ? StartupResult::Stopped : StartupResult::Failed;
     }
     catch ( SE_Exception& e )
     {
         CatchSE( e );
-        return ( 0 );
+        return StartupResult::Failed;
     }
     catch ( ... )
     {
         EnMessageBox( IDS_ERR_LOAD_2, MB_OK | MB_ICONSTOP );
-        return ( 0 );
+        return StartupResult::Failed;
     }
 
     // list out version
@@ -1795,7 +1795,12 @@ BOOL CConquerApp::InitInstance( )
 
     Log( "Initialization complete" );
 
-    return TRUE;
+    return StartupResult::Ready;
+}
+catch ( int iErr )
+{
+    CatchNum( iErr );
+    return iErr == ERR_TLP_QUIT ? StartupResult::Stopped : StartupResult::Failed;
 }
 
 CDlgPause* CConquerApp::GetDlgPause( )

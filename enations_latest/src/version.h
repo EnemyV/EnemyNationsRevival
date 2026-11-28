@@ -71,7 +71,9 @@ const char GameLogFile[] = "ENations.log";
 // their top tiers in the hundreds of millions, and m_iPtsRequired went 64-bit first; a
 // 32-bit accumulator could not climb to meet them, capping any topic at ~2^31 and wrapping
 // negative on the way (which trips the RandNum assert in CPlayer::Research).
-#define         VER_RELEASE     9
+// Release 10: a factory with no active build writes -1, leaving type 0 for cranes.
+// As with release 9, the join check requires the same save format on both peers.
+#define         VER_RELEASE     10
 
 // 3.00.016: UI/DPI release. No save HEADER change - VER_MAJOR/VER_MINOR stay 3/0, so
 // every 3.00.x save still passes the major/minor check and loads. (VER_RELEASE is
@@ -80,7 +82,7 @@ const char GameLogFile[] = "ENations.log";
 // a save whose counter is ABOVE this build's is refused outright (BUGS #102), and a
 // counter BELOW it is read with its own layout, which is what the m_dwVer >= N field
 // gates exist to do.) Bumping VER_MINOR would refuse them all (CGame::Serialize).
-// 3.00.017: same rule; display version only (VER_RELEASE unchanged).
+// 3.00.017: writes save format 10 and still loads earlier 3.00 saves.
 #define         APP_VERSION_MAJOR                       3
 #define         APP_VERSION_MINOR                       0
 #define         APP_VERSION_PATCH                       17

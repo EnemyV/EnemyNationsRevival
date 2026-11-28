@@ -12,6 +12,7 @@
 #include "caitmgr.hpp"
 #include "cairoute.hpp"
 #include <unordered_map>
+#include "ai_opportunity_fire.h"
 
 #ifndef __CAIMGR_HPP__
 #define __CAIMGR_HPP__
@@ -89,7 +90,11 @@ private:
 	int m_iBlockX;	// original location provided by the game, it is usually
 	int m_iBlockY;	// the center of the block to which this player was placed
 
-	CAIGoalMgr *m_pGoalMgr;	// this manager's goals
+	std::shared_ptr<AiOpportunityFire> m_opportunity = std::make_shared<AiOpportunityFire>();
+    AiOpportunityFire::Opponents m_opponents;
+    void PublishOpportunityFire();
+
+    CAIGoalMgr *m_pGoalMgr;	// this manager's goals
 	CAITaskMgr *m_pTaskMgr; // this manager's tasks
 	CAIRouter *m_pRouter;	// this manager's router
 
@@ -178,7 +183,7 @@ public:
 	void PlaceBldg( CAIMsg *pMsg );
 	void OutLOSResponse( CAIMsg *pMsg );
     
-	BOOL AutoFire( CUnit *pFiring, CUnit const *pTarget );
+	std::weak_ptr<const AiOpportunityFire> OpportunityPolicy() const { return m_opportunity; }
     void AdjustAttribs( CPlayer *pPlayer );
     void AddInitPosUnit( CAIMsg *pMsg );
 

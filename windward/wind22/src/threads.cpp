@@ -9,6 +9,7 @@
 
 #include "stdafx.h"
 #include "_windwrd.h"
+#include "ai_pass_gate.h"
 #include "_res.h"
 
 
@@ -17,6 +18,24 @@
 static char BASED_CODE THIS_FILE[] = __FILE__;
 #endif
 #define new DEBUG_NEW
+
+static AiPassGate aiPassGate;
+static thread_local bool insideAiPass = false;
+
+bool myBeginAiPass() {
+    insideAiPass = aiPassGate.enter();
+    return insideAiPass;
+}
+void myEndAiPass() {
+    if (insideAiPass) {
+        insideAiPass = false;
+        aiPassGate.leave();
+    }
+}
+bool myPauseAiPasses(DWORD timeoutMs) {
+    return aiPassGate.pause(std::chrono::milliseconds(timeoutMs));
+}
+void myResumeAiPasses() { aiPassGate.resume(); }
 
 CRITICAL_SECTION cs;
 // `cs` was historically never initialized. A zero-initialized CRITICAL_SECTION
@@ -46,6 +65,7 @@ volatile DWORD dwThreadGen = 0;
 volatile int iZombies = 0;
 static THREADEXITFUNC fnDeferredExit = NULL;
 CObList lstThrds;
+static CObList retiringWorkers;  // removed from the game, waiting for OS exit
 // The main (UI/window-owning) thread's id — myThreadTerminate must NEVER end
 // it (BUGS #69). Captured on the main-thread entry points (myStartThread /
 // myThreadClose / myThreadInit all run on the main thread).
@@ -61,6 +81,14 @@ BOOL  myThreadShouldExit( DWORD dwGenAtStart ) {
 static void myRunDeferredThreadExit() {
     THREADEXITFUNC fn = NULL;
     EnterCriticalSection( &cs );
+    for ( POSITION pos = retiringWorkers.GetHeadPosition(); pos != NULL; ) {
+        POSITION current = pos;
+        CWinThread* worker = (CWinThread*)retiringWorkers.GetNext( pos );
+        if ( WaitForSingleObject( worker->m_hThread, 0 ) == WAIT_OBJECT_0 ) {
+            retiringWorkers.RemoveAt( current );
+            delete worker;
+        }
+    }
     if ( fnDeferredExit != NULL && iZombies == 0 ) {
         fn = fnDeferredExit;
         fnDeferredExit = NULL;
@@ -153,9 +181,13 @@ void myThreadClose( THREADEXITFUNC fnExit ) {
     if ( iWinType == W32s )
         iThrdsLeft = 1;
     else {
-        iThrdsLeft = lstThrds.GetCount();
-        // if no threads, leave
-        if ( iThrdsLeft == 0 ) {
+        iThrdsLeft = 0;
+        for ( POSITION pos = lstThrds.GetHeadPosition(); pos != NULL; ) {
+            CWinThread* worker = (CWinThread*)lstThrds.GetNext( pos );
+            if ( worker && worker->m_nThreadID != 0 )
+                ++iThrdsLeft;
+        }
+        if ( lstThrds.IsEmpty() && iZombies == 0 ) {
             LeaveCriticalSection( &cs );
             fnExit();
             iRecurse--;
@@ -231,35 +263,24 @@ void myThreadClose( THREADEXITFUNC fnExit ) {
                 if ( AfxIsValidAddress( pThrd, sizeof( CWinThread ) ) )
                     if ( pThrd->m_hThread ) {
                         ASSERT_VALID( pThrd );
-                        // Do NOT TerminateThread: it kills the thread with no cleanup,
-                        // and if the thread held the process heap lock at that instant
-                        // the lock is orphaned and the delete below (RtlFreeHeap)
-                        // deadlocks forever. The 3s grace loop above already gave
-                        // threads a clean chance to exit. Free only those that actually
-                        // exited; leak any straggler rather than risk a heap deadlock.
-                        // WaitForSingleObject(h,0) is a non-blocking poll, so it can't
-                        // deadlock on cs (a stuck worker can't exit while we hold it).
-                        // Workers decrement iThrdsLeft just before ExitThread;
-                        // allow the final handle notification to finish once all
-                        // workers have left the protected AI code.
-                        const DWORD waitMs = iThrdsLeft <= 0 ? 100 : 0;
-                        if ( WaitForSingleObject( pThrd->m_hThread, waitMs ) == WAIT_OBJECT_0 )
-                            delete pThrd;   // confirmed gone -> safe to free
-                        else {
-                            iLeaked++;      // leak it (no terminate, no delete) -- a tiny
-                                            // one-time leak beats a heap deadlock; counted
-                                            // so the AI teardown is deferred below
-                            iZombies++;     // its eventual myThreadTerminate() decrements
-                                            // this (NOT iThrdsLeft -- already deducted here)
+                        if ( WaitForSingleObject( pThrd->m_hThread, 0 ) == WAIT_OBJECT_0 ) {
+                            delete pThrd;
+                        } else {
+                            // A worker clears its ID while holding cs at the end
+                            // of AI work. The OS may signal the handle slightly later.
+                            retiringWorkers.AddTail( pThrd );
+                            if ( pThrd->m_nThreadID != 0 ) {
+                                ++iLeaked;
+                                ++iZombies;
+                            }
                         }
-                        iThrdsLeft--;
                     }
         }
         lstThrds.RemoveAll();
         LeaveCriticalSection( &cs );
     }
 
-    if ( iLeaked == 0 ) {
+    if ( iLeaked == 0 && iZombies == 0 ) {
         // last call ever for the AI
         fnExit();
         bEndThreads = FALSE;
@@ -309,6 +330,9 @@ void myThreadTerminate() {
         return;
     }
 
+    // AfxEndThread can exit without unwinding the worker's C++ scopes.
+    myEndAiPass();
+
     // do this with a call to the AI
     if ( iWinType != W32s ) {
         EnterCriticalSection( &cs );
@@ -327,11 +351,14 @@ void myThreadTerminate() {
             CWinThread* pThrd = (CWinThread*)lstThrds.GetNext( pos );
             if ( pThrd != NULL && pThrd->m_nThreadID == dwSelf ) {
                 bListed = TRUE;
+                pThrd->m_nThreadID = 0;  // AI state is no longer in use by this worker
                 break;
             }
         }
-        if ( bListed )
-            iThrdsLeft--;       // normal exit; myThreadClose still owns the entry
+        if ( bListed ) {
+            if ( bEndThreads && iThrdsLeft > 0 )
+                --iThrdsLeft;
+        }
         else if ( iZombies > 0 ) {
             iZombies--;         // leaked straggler finally exiting; the deferred
                                 // AiExit becomes runnable when this hits 0

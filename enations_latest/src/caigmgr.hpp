@@ -167,7 +167,6 @@ public:
 	BOOL AddNewFactory( int iBldg1, int iBldg2,
 		WORD& wTask, WORD& wGoal );
 
-	BOOL AutoFire( int iPlayer );
 	void ConsiderThreats( CAIMsg *pMsg );
 	void AdjustThreats( void );
 	void AttackPlayer( int iOpforID );

@@ -185,10 +185,9 @@ CNetInitDone::CNetInitDone( CPlayer const* pPlyr ): CNetCmd( cmd_init_done )
     m_iPlyrNum = pPlyr->GetNetNum( );
 }
 
-CNetToAi::CNetToAi( CPlayer* pPlyr ): CNetCmd( cmd_to_ai )
+CNetToAi::CNetToAi( int netId ): CNetCmd( cmd_to_ai )
 {
-
-    m_iPlyrNum = pPlyr->GetNetNum( );
+    m_iPlyrNum = netId;
 }
 
 CNetGetFile::CNetGetFile( CPlayer* pPlyr, CPlayer* pPlyrSrvr, int iBufLen ): CNetCmd( cmd_get_file )
@@ -840,10 +839,9 @@ CMsgGiveUnit::CMsgGiveUnit( CUnit const* pUnit, CPlayer const* pPlyr ): CNetCmd(
     for ( int iInd = 0; iInd < CMaterialTypes::num_types; iInd++ ) m_aiStore[iInd] = pUnit->GetStore( iInd );
 }
 
-CMsgCancelLoad::CMsgCancelLoad( CPlayer* pPlyr ): CNetCmd( cancel_load )
+CMsgCancelLoad::CMsgCancelLoad( int netId ): CNetCmd( cancel_load )
 {
-
-    m_iNetNum = pPlyr->GetNetNum( );
+    m_iNetNum = netId;
 }
 
 CMsgPauseMsg::CMsgPauseMsg( BOOL bPause ): CNetCmd( pause_messages )
@@ -1596,8 +1594,9 @@ static BOOL TextEndsBefore( const char* psz, const char* pEnd )
 
 // TRUE if a cbAvail-byte buffer is big enough to be read as this message type.
 // Per-type minimum = sizeof of the concrete struct (variable-tail messages like
-// CNetPlayer/the comp_* groups still need at least their base struct). Types not
-// listed only ever get read as the base CNetCmd here. NOT _DEBUG-gated: Release
+// CNetPlayer/the comp_* groups still need at least their base struct). Every type
+// with a sender must be listed: the default below denies unlisted types outright.
+// NOT _DEBUG-gated: Release
 // handlers do the same struct reads.
 //
 // Why (2026-07-01, first 3-platform MP game): a short non-game datagram whose
@@ -1689,17 +1688,17 @@ BOOL CNetCmd::FitsBuffer( int cbAvail ) const
     case err_build_road:       cbNeed = sizeof( CMsgBuildRoad ); break;
     case road_new:             cbNeed = sizeof( CMsgRoadNew ); break;
     case road_done:            cbNeed = sizeof( CMsgRoadDone ); break;
-    // MUST be listed: an unlisted type falls through to `default: cbNeed = sizeof( CNetCmd )`,
-    // so a truncated 12-byte datagram would pass validation and the RX cast would read
-    // m_iPlyrNum/m_iEdict/m_bOn off the end of the buffer (BUGS #98).
+    // MUST be listed with its true size: the default denies unlisted types outright,
+    // and the concrete struct size is what makes a truncated record of this type fail
+    // validation instead of the RX cast reading m_iPlyrNum/m_iEdict/m_bOn off the end of the buffer (BUGS #98).
     case edict_toggle:         cbNeed = sizeof( CNetEdictToggle ); break;
-    // MUST be listed: an unlisted type falls through to `default: cbNeed = sizeof( CNetCmd )`,
-    // so a truncated 12-byte datagram would pass validation and the RX cast would read
-    // m_iX/m_iY/m_iType off the end of the buffer.
+    // MUST be listed with its true size: the default denies unlisted types outright,
+    // and the concrete struct size is what makes a truncated record of this type fail
+    // validation instead of the RX cast reading m_iX/m_iY/m_iType off the end of the buffer.
     case hex_retype:           cbNeed = sizeof( CNetHexRetype ); break;
-    // MUST be listed: an unlisted type falls through to `default: cbNeed = sizeof( CNetCmd )`,
-    // so a truncated 12-byte datagram would pass validation and the RX cast would read
-    // m_iPlyrNum/m_iPermille off the end of the buffer.
+    // MUST be listed with its true size: the default denies unlisted types outright,
+    // and the concrete struct size is what makes a truncated record of this type fail
+    // validation instead of the RX cast reading m_iPlyrNum/m_iPermille off the end of the buffer.
     case bldg_dmg_mult:        cbNeed = sizeof( CNetBldgDmgMult ); break;
     // MUST be listed, same reason: save_info went from 40 to 44 bytes at save release 9,
     // so a short (pre-9 peer) record must be refused, not read 4 bytes past its end.
@@ -1707,7 +1706,8 @@ BOOL CNetCmd::FitsBuffer( int cbAvail ) const
     case save_info:            cbNeed = sizeof( CNetSaveInfo ); break;
     // MUST be listed: CNetPlyrJoin is variable length. CmdEnumPlyrs sends m_iLen bytes
     // (sizeof + strlen( name ) + 2, from Alloc( CPlayer* )), and CmdPlyrJoin's Alloc( pData )
-    // copies m_iLen bytes and the name. Unlisted, a 12-byte datagram passed with any m_iLen.
+    // copies m_iLen bytes and the name. The size/m_iLen checks here are what stop a
+    // 12-byte datagram with a forged m_iLen (unlisted types are denied by default).
     // So: the fixed fields fit, m_iLen is no less than them and no more than arrived, and
     // the name ends inside m_iLen.
     case cmd_plyr_join: {

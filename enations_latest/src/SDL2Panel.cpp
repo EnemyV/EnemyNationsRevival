@@ -1497,16 +1497,28 @@ bool SDL2Panel::PresentsGpuTerrain() const {
     return HasGpuTerrain() && SDL2Terrain::IsLoaded();
 }
 
-SDL_Surface* SDL2Panel::GetSoftwareMapSurface(bool refresh) {
+void SDL2Panel::CaptureSoftwareMarquee(bool visible) {
+    m_marqueeSnapshot = false;
+    if (visible && m_mapZoomScale > 1.0f) {
+        m_marqueeSnapshot = GetSoftwareMapSurface(true, true) != nullptr;
+        if (!m_marqueeSnapshot) m_zoomPresentationFailed = true;
+    }
+}
+
+SDL_Surface* SDL2Panel::GetSoftwareMapSurface(bool refresh, bool snapshot) {
     if (!m_terrainAA || m_terrainAA->UseSplitLayer()) return nullptr;
     CDIB* dib = m_terrainAA->m_dibwnd.GetDIB();
     if (!dib) return nullptr;
-    if (SDL_Surface* surface = dib->GetSDLSurface()) return surface;
+    if (!snapshot && !m_marqueeSnapshot) {
+        if (SDL_Surface* surface = dib->GetSDLSurface()) return surface;
+    }
 
     // Native Windows DIBs have no SDL backing. Reuse a map-only SDL surface and
     // copy through the existing DIB adapter, which locks and converts its bits.
     int w = dib->GetWidth(), h = dib->GetHeight();
     if (w <= 0 || h <= 0 || dib->GetPitch() <= 0) return nullptr;
+    if (m_marqueeSnapshot && m_nativeMapSurface &&
+        m_nativeMapSurface->w == w && m_nativeMapSurface->h == h) return m_nativeMapSurface;
     if (m_nativeMapSurface && (m_nativeMapSurface->w != w || m_nativeMapSurface->h != h)) {
         SDL_FreeSurface(m_nativeMapSurface);
         m_nativeMapSurface = nullptr;

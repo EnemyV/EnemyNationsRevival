@@ -585,6 +585,18 @@ public:
     HANDLE m_hFile;
 };
 
+//------------------------ C A r c h i v e E x c e p t i o n -----------------
+// Same shape as CFileException; CArchive throws it on serialization errors.
+// Live save/load just checks m_cause for logging.
+
+class CArchiveException : public CException
+{
+public:
+    enum { none = 0, generic = 1, readOnly = 2, endOfFile = 3, writeOnly = 4,
+           badIndex = 5, badClass = 6, badSchema = 7 };
+    int m_cause = none;
+};
+
 //------------------------------ C A r c h i v e -----------------------------
 // Minimal CArchive: thin wrapper around a CFile* with operator<</>> for
 // every primitive type the codebase serializes (BYTE/WORD/DWORD, signed
@@ -613,16 +625,22 @@ public:
     UINT Read( void* p, UINT n )       { return m_pFile ? m_pFile->Read( p, n ) : 0; }
     void Write( const void* p, UINT n ){ if ( m_pFile ) m_pFile->Write( p, n ); }
 
+    void ReadExact( void* p, UINT n )
+    {
+        if ( Read( p, n ) != n )
+            ThrowEndOfFile();
+    }
+
     // MFC's variable-length count encoding. We use a simple fixed DWORD —
     // good enough for our use (round-trip works because both sides use the
     // same helper).
     void  WriteCount( DWORD n ) { Write( &n, sizeof n ); }
-    DWORD ReadCount()           { DWORD n = 0; Read( &n, sizeof n ); return n; }
+    DWORD ReadCount()           { DWORD n = 0; ReadExact( &n, sizeof n ); return n; }
 
     // --- primitive write/read ---
     #define MFC_COMPAT_AR_OP( T ) \
         CArchive& operator<<( T v )       { Write( &v, sizeof v ); return *this; } \
-        CArchive& operator>>( T& v )      { Read( &v, sizeof v );  return *this; }
+        CArchive& operator>>( T& v )      { ReadExact( &v, sizeof v ); return *this; }
 
     // NOTE: ULONG and DWORD are both `typedef unsigned long` on Win32 (so
     // are typedef-identical) — declaring both would be a redefinition. The
@@ -666,11 +684,14 @@ public:
     CArchive& operator>>( CString& s )
     {
         DWORD n = 0;
-        Read( &n, sizeof n );
+        ReadExact( &n, sizeof n );
+        if ( n > 0x7fffffffU || !m_pFile || m_pFile->GetPosition() > m_pFile->GetLength() ||
+             n > m_pFile->GetLength() - m_pFile->GetPosition() )
+            ThrowEndOfFile();
         s.Empty();
         if ( n ) {
             LPSTR buf = s.GetBuffer( (int)n );
-            Read( buf, n );
+            ReadExact( buf, n );
             s.ReleaseBuffer( (int)n );
         }
         return *this;
@@ -678,6 +699,12 @@ public:
 
 
 private:
+    static void ThrowEndOfFile()
+    {
+        CArchiveException* error = new CArchiveException();
+        error->m_cause = CArchiveException::endOfFile;
+        throw error;
+    }
     CFile* m_pFile;
     bool   m_bStoring;
 };
@@ -2151,18 +2178,6 @@ typedef CArray<DWORD, DWORD> CDWordArray;
 typedef CArray<BYTE,  BYTE>  CByteArray;
 typedef CArray<int,   int>   CUIntArray;
 typedef CArray<void*, void*> CPtrArray;
-
-//------------------------ C A r c h i v e E x c e p t i o n -----------------
-// Same shape as CFileException; CArchive throws it on serialization errors.
-// Live save/load just checks m_cause for logging.
-
-class CArchiveException : public CException
-{
-public:
-    enum { none = 0, generic = 1, readOnly = 2, endOfFile = 3, writeOnly = 4,
-           badIndex = 5, badClass = 6, badSchema = 7 };
-    int m_cause = none;
-};
 
 //----------------------------- M I S C   M A C R O S ------------------------
 // DEBUG_NEW: MFC's debug allocator macro. Maps to plain new under the gate.

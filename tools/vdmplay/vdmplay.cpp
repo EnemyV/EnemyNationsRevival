@@ -411,9 +411,14 @@ LRESULT CWinTcpNet::OnMessage( HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPara
 
                 WSAAsyncSelect( (SOCKET)wParam, m_window, WM_WINSOCK, 0 );
 
+                l->Ref();
                 m_safeHook( l, m_hookData );
-
-                WSAAsyncSelect( (SOCKET)wParam, m_window, WM_WINSOCK, FD_READ | FD_WRITE | FD_CLOSE );
+                if ( l->m_socket != INVALID_SOCKET ) {
+                    WSAAsyncSelect( (SOCKET)wParam, m_window, WM_WINSOCK, FD_READ | FD_WRITE | FD_CLOSE );
+                } else if ( m_disconnectHook ) {
+                    m_disconnectHook( l, m_hookData );
+                }
+                l->Unref();
                 m_lastKeekTime = GetCurrentTime();
             }
         } else if ( l->m_state == DG ) {
@@ -451,8 +456,12 @@ LRESULT CWinTcpNet::OnMessage( HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPara
             return TRUE;
         }
 
-        l->m_state = CONNECTED;
-        l->SendWaitingData();
+        if ( WSAGETSELECTERROR( lParam ) ) {
+            l->m_err = VPNET_ERR_WSOCK;
+        } else {
+            l->m_state = CONNECTED;
+            l->SendWaitingData();
+        }
         if ( m_connectHook )
             m_connectHook( l, m_hookData );
         return TRUE;
@@ -2178,7 +2187,7 @@ extern "C"
                            IN LPCVOID data, IN DWORD dataLen,
                            IN DWORD sendFlags,   // these are from enum VPSENDFLAGS
                            LPCVOID userData ) {
-        if ( vpReentrancyCounter )
+        if ( vpReentrancyCounter || !data || dataLen < sizeof( VPMSGHDR ) || dataLen > VP_MAXSENDDATA )
             return FALSE;
         if ( pSesHdl ) {
             CSession* ses = (CSession*)pSesHdl;

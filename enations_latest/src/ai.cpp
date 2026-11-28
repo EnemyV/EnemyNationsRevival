@@ -20,6 +20,7 @@
 #include "player.h"
 #include "racedata.h"
 #include "stdafx.h"
+#include <memory>
 #ifdef __linux__
 #include <cxxabi.h>   // abi::__forced_unwind (libstdc++) — let pthread_cancel unwind past catch(...)
 #endif
@@ -238,7 +239,7 @@ BOOL AiNewPlayer( CPlayer* pPlr )
     }
 
     // make pointer to this CAIMgr available to the game
-    pPlr->SetAiHdl( (DWORD_PTR)pAIMgr );
+    pPlr->SetAiHdl( (DWORD_PTR)pAIMgr, pAIMgr->OpportunityPolicy() );
 
     // BUGBUG consider if the player is human and flag CAIMgr
     pAIMgr->SetAI( pPlr->IsAI( ) );
@@ -519,10 +520,13 @@ void WINAPI AiThread( AI_INIT* pAiI )
             // behind patrol arrivals). Run up to 32 FULL Manage cycles per
             // pass - each message keeps its complete original per-message
             // semantics - then sleep out the cadence slice as before.
-            pAIMgr->Manage( );
-            for ( int iBatch = 1; iBatch < 32 && pAIMgr->HasPendingMessages( ); iBatch++ )
+            for ( int iBatch = 0; iBatch < 32; ++iBatch )
             {
-                if ( myThreadShouldExit( dwGenAtStart ) )
+                if ( !myBeginAiPass() )
+                    break;
+                struct EndPass { ~EndPass() { myEndAiPass(); } } endPass;
+                if ( myThreadShouldExit( dwGenAtStart ) ||
+                     ( iBatch > 0 && !pAIMgr->HasPendingMessages() ) )
                     break;
                 pAIMgr->Manage( );
             }
@@ -735,27 +739,17 @@ void AiSaveGame( CArchive& ar )
     if ( plAIMgrList == NULL )
         return;
 
-    if ( plAIMgrList->GetCount( ) )
+    // Write in seat order for compatibility with older loaders. A takeover
+    // can create a manager later than the other AI players.
+    for ( POSITION pos = theGame.GetAll( ).GetHeadPosition( ); pos != NULL; )
     {
-        POSITION pos = plAIMgrList->GetHeadPosition( );
-        while ( pos != NULL )
-        {
-            CAIMgr* pMgr = (CAIMgr*)plAIMgrList->GetNext( pos );
-            // Save ONLY AI managers. The keystone fix (@c3540c06) AddTails the
-            // HUMAN player's CAIMgr to plAIMgrList (via AiNewPlayer(GetMe())), but
-            // that mgr is SetAI(FALSE) and never Manage()'d, so its goal/task state
-            // is uninitialised and CAIMgr::SaveGame derefs null -> SIGSEGV. It also
-            // must not be in the stream: AiLoadGame recreates managers ONLY for
-            // theGame.GetAll() players where IsAI() (it does NOT read a human mgr),
-            // so the save side must match or the stream desyncs on load. Skipping
-            // the human mgr keeps the .en format byte-identical to pre-keystone.
-            if ( pMgr != NULL && pMgr->IsAI( ) )
-            {
-                ASSERT_VALID( pMgr );
-
-                pMgr->SaveGame( ar );
-            }
-        }
+        CPlayer* player = theGame.GetAll( ).GetNext( pos );
+        if ( !player->IsAI( ) )
+            continue;
+        CAIMgr* manager = reinterpret_cast<CAIMgr*>( player->GetAiHdl( ) );
+        if ( !manager || manager->GetPlayer( ) != player->GetPlyrNum( ) || !manager->IsAI( ) )
+            throw ERR_CAI_BAD_FILE;
+        manager->SaveGame( ar );
     }
 }
 
@@ -838,36 +832,26 @@ void AiLoadGame( CArchive& ar, BOOL bLocal )
         throw( ERR_CAI_BAD_FILE );
     }
 
-    // now I guess, go through all the CPlayers looking
-    // for AI players and do a create for the new CAIMgr
-    // and call CAIMgr::LoadGame()
-    POSITION pos;
-    for ( pos = theGame.GetAll( ).GetHeadPosition( ); pos != NULL; )
+    int count = 0;
+    for ( POSITION pos = theGame.GetAll( ).GetHeadPosition( ); pos != NULL; )
+        if ( theGame.GetAll( ).GetNext( pos )->IsAI( ) )
+            ++count;
+
+    // Existing saves can contain manager blocks in takeover order. Each block
+    // begins with the owning seat ID, which is also used by its nested maps.
+    for ( int i = 0; i < count; ++i )
     {
-        CPlayer* pPlr = theGame.GetAll( ).GetNext( pos );
-        ASSERT_VALID( pPlr );
-
-        if ( pPlr->IsAI( ) )
-        {
-            CAIMgr* pAIMgr = NULL;
-            try
-            {
-                // CAIMgr( int iPlayer )
-                pAIMgr = new CAIMgr( pPlr->GetPlyrNum( ) );
-                plAIMgrList->AddTail( (CObject*)pAIMgr );
-            }
-            catch ( CException* e )
-            {
-                if ( pAIMgr != NULL )
-                    delete pAIMgr;
-
-                throw( ERR_CAI_BAD_NEW );
-            }
-            // make pointer to this CAIMgr available to the game
-            pPlr->SetAiHdl( (DWORD_PTR)pAIMgr );
-
-            pAIMgr->LoadGame( ar );
-        }
+        int playerId;
+        ar >> playerId;
+        CPlayer* player = theGame._GetPlayerByPlyr( playerId );
+        if ( !player || !player->IsAI( ) || plAIMgrList->GetManager( playerId ) )
+            throw ERR_CAI_BAD_FILE;
+        std::unique_ptr<CAIMgr> manager( new CAIMgr( playerId ) );
+        CAIMgr* loaded = manager.get();
+        plAIMgrList->AddTail( (CObject*)loaded );
+        manager.release();  // the manager list owns it, including failed loads
+        player->SetAiHdl( reinterpret_cast<DWORD_PTR>( loaded ), loaded->OpportunityPolicy() );
+        loaded->LoadGame( ar );
     }
 }
 
@@ -881,11 +865,28 @@ void AiLoadComplete( void )
 //
 BOOL AiOppoFire( CUnit* pUnit, CUnit const* pTarget )
 {
-    CAIMgr* pAIMgr = (CAIMgr*)pUnit->GetOwner( )->GetAiHdl( );
-    if ( pAIMgr == NULL )
-        return ( FALSE );
+    // Opportunity scans and the resulting unload order belong to the game thread.
+    if (!Perf::IsMainThread()) return FALSE;
+    const auto policy = pUnit->GetOwner()->OpportunityPolicy();
+    if (!policy) return FALSE;
 
-    return ( pAIMgr->AutoFire( pUnit, pTarget ) );
+    CVehicle* carrier = nullptr;
+    if (pUnit->GetUnitType() == CUnit::vehicle) {
+        auto* vehicle = static_cast<CVehicle*>(pUnit);
+        if (vehicle->GetCargoCount() && vehicle->GetData()->GetType() != CTransportData::landing_craft)
+            carrier = vehicle;
+    }
+    const auto decision = policy->decide(pTarget->GetOwner()->GetPlyrNum(),
+                                         carrier != nullptr, pUnit->GetID());
+    if (carrier && decision.knownCarrier) {
+        CMsgUnloadCarrier unload(carrier);
+        theGame.PostToAll(&unload, sizeof(unload));
+    }
+    if (pTarget->GetUnitType() == CUnit::building) {
+        const auto type = static_cast<const CBuilding*>(pTarget)->GetData()->GetType();
+        if (type != CStructureData::rocket && type < CStructureData::barracks_2) return FALSE;
+    }
+    return decision.fire;
 }
 
 // end of ai

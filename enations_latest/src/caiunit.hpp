@@ -209,6 +209,8 @@ public:
 		DWORD dwFromID, DWORD dwToID );
 };
 
+#include "ai_opportunity_fire.h"
+
 class CAIUnitList : public CObList
 {
 	// O(1) id -> unit index (2026-06-11). GetUnit/GetUnitNY were O(n) list
@@ -220,6 +222,7 @@ class CAIUnitList : public CObList
 	// uses a CAIUnitList-typed pointer, so non-virtual name hiding applies.
 	// Each list is touched by a single thread (its AI's), so no locking.
 	std::unordered_map<DWORD, class CAIUnit*> m_index;
+    std::shared_ptr<const AiOpportunityFire::KnownUnits> m_knownIds;
 
 public:
 	CAIUnitList() {};
@@ -231,6 +234,7 @@ public:
 	CObject *RemoveHead( void );
 	void RemoveAll( void );
 
+	std::shared_ptr<const AiOpportunityFire::KnownUnits> SnapshotIds();
 	CAIUnit *GetUnitNY( DWORD dwId );
 	CAIUnit *GetUnit( DWORD dwID );
 	void ClearTarget( DWORD dwTarget );

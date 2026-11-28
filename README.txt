@@ -13,4 +13,4 @@ Quick build (Windows stages ../ENATIONS.DAT automatically; add -DEN_LOOSE_DATA_D
                       cmake -S . -B build-mac -DCMAKE_BUILD_TYPE=Release
                       cmake --build build-mac --target enations
 
-Tests: configure with -DBUILD_TESTING=ON, then run ctest in the build directory (see BUILD.md).
+Tests: configure with -DBUILD_TESTING=ON, build the release_checks target, then run ctest in the build directory (see BUILD.md).

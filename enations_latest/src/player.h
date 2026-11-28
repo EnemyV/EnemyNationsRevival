@@ -16,6 +16,9 @@
 #include "vpxfer.h"
 #include "mem_pool.h"
 #include <vector>
+#include <memory>
+
+class AiOpportunityFire;
 
 class CNetCmd;
 class CUnit;
@@ -132,7 +135,8 @@ class CPlayer : public CObject
         dead
     };
 
-    void      SetAiHdl( DWORD_PTR dwHdl );
+    void SetAiHdl( DWORD_PTR dwHdl, std::weak_ptr<const AiOpportunityFire> policy = {} );
+    std::shared_ptr<const AiOpportunityFire> OpportunityPolicy() const { return m_opportunity.lock(); }
     DWORD_PTR GetAiHdl( ) const
     {
         ASSERT_STRICT_VALID( this );
@@ -1081,7 +1085,6 @@ class CPlayer : public CObject
     float m_fSurplusInfBuildMult;  // War Footing    → GetEdictInfBuildMult
     float m_fSurplusRsrchMult;     // Research Subsidy (surplus half) → GetRsrchMult
     float m_fEdictFuelCarry;       // runtime-only: fractional gas-surcharge carry (not serialized)
-    BOOL  m_bAutoRsrchPending;     // runtime-only: AutoResearch edict posted a set_rsrch, awaiting it (not serialized)
     // Resonance Sweep edict state. Both runtime-only and deliberately NOT serialized: they carry
     // nothing but the phase of a real-time recharge timer and the position of a private RNG, so a reload
     // simply restarts the cycle. Nothing the sweep produces lives here -- what it reveals is
@@ -1124,6 +1127,7 @@ class CPlayer : public CObject
     void _ctor( );  // init everything
 
     std::string m_sName;    // name of player
+    std::weak_ptr<const AiOpportunityFire> m_opportunity;
     DWORD_PTR  m_dwAiHdl;   // AI internal handle (holds a CAIMgr* — pointer-width)
     VPPLAYERID m_iNetNum;   // net connection to that player
     LONG       m_iPlyrNum;  // player number (0 == self, 1 == server)

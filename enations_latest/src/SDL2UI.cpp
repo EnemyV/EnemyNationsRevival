@@ -597,7 +597,10 @@ bool SDL2Button::HandleEvent(const SDL_Event& event) {
 SDL2Slider::SDL2Slider(int x, int y, int w, int h, int minVal, int maxVal, int value,
                        ChangeCallback onChange)
     : SDL2Widget(x, y, w, h), m_minVal(minVal), m_maxVal(maxVal), m_value(value),
-      m_onChange(onChange) {}
+      m_onChange(onChange) {
+    // Settings may come from an edited or older profile. Apply the same bounds
+    SetValue(value);
+}
 
 void SDL2Slider::SetValue(int v) {
     m_value = std::max(m_minVal, std::min(m_maxVal, v));

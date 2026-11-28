@@ -889,6 +889,8 @@ CMusicPlayer::~CMusicPlayer() {
 void CMusicPlayer::Open( int iMusicVol, int iSoundVol, MUSIC_MODE iMode, int iGrp ) {
 
     ASSERT( m_bRunning == FALSE );
+    iMusicVol = __max( 0, __min( 100, iMusicVol ) );
+    iSoundVol = __max( 0, __min( 100, iSoundVol ) );
     ASSERT( ( 0 <= iMusicVol ) && ( iMusicVol <= 100 ) );
     ASSERT( ( 0 <= iSoundVol ) && ( iSoundVol <= 100 ) );
 
@@ -1924,16 +1926,17 @@ void CMusicPlayer::SoundsOff() {
 
 int CMusicPlayer::GetMusicVolume() const {
 
-    if ( !m_bDigOpen )
-        return ( 0 );
-
-    return ( ( m_iMusicVol * 100 ) / 127 );
+    // Report the requested setting even when the audio device is unavailable.
+    // Round upward to invert floor(percent * 127 / 100) exactly for 0..100;
+    // truncating here loses volume each time Game Options is reopened/applied.
+    return ( ( m_iMusicVol * 100 + 126 ) / 127 );
 }
 
 void CMusicPlayer::SetMusicVolume( int iVol ) {
 
     CAudioLock lock( *this );
 
+    iVol = __max( 0, __min( 100, iVol ) );
     ASSERT( ( 0 <= iVol ) && ( iVol <= 100 ) );
 
     iVol = ( iVol * 127 ) / 100;
@@ -1960,16 +1963,15 @@ void CMusicPlayer::SetMusicVolume( int iVol ) {
 
 int CMusicPlayer::GetSoundVolume() const {
 
-    if ( !m_bDigOpen )
-        return ( 0 );
-
-    return ( ( m_iSfxVol * 100 ) / 127 );
+    // Keep the setting independent of device state, as GetMusicVolume does.
+    return ( ( m_iSfxVol * 100 + 126 ) / 127 );
 }
 
 void CMusicPlayer::SetSoundVolume( int iVol ) {
 
     CAudioLock lock( *this );
 
+    iVol = __max( 0, __min( 100, iVol ) );
     ASSERT( ( 0 <= iVol ) && ( iVol <= 100 ) );
 
     iVol = ( iVol * 127 ) / 100;

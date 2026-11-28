@@ -1822,6 +1822,7 @@ CAIUnit* CAIUnitList::GetClosest( int iPlayer, int iBldg, CHexCoord& hex )
 //
 POSITION CAIUnitList::AddTail( CObject* pObj )
 {
+    m_knownIds.reset();
     CAIUnit* pUnit = (CAIUnit*)pObj;
     if ( pUnit != NULL )
         m_index[pUnit->GetID( )] = pUnit;
@@ -1846,12 +1847,14 @@ static void xIndexEraseByValue( std::unordered_map<DWORD, CAIUnit*>& index, CAIU
 
 void CAIUnitList::RemoveAt( POSITION pos )
 {
+    m_knownIds.reset();
     xIndexEraseByValue( m_index, (CAIUnit*)GetAt( pos ) );
     CObList::RemoveAt( pos );
 }
 
 CObject* CAIUnitList::RemoveHead( void )
 {
+    m_knownIds.reset();
     CObject* pObj = CObList::RemoveHead( );
     xIndexEraseByValue( m_index, (CAIUnit*)pObj );
     return pObj;
@@ -1859,8 +1862,21 @@ CObject* CAIUnitList::RemoveHead( void )
 
 void CAIUnitList::RemoveAll( void )
 {
+    m_knownIds.reset();
     m_index.clear( );
     CObList::RemoveAll( );
+}
+
+// The game thread may retain the previous set across list mutation or shutdown.
+std::shared_ptr<const AiOpportunityFire::KnownUnits> CAIUnitList::SnapshotIds()
+{
+    if (!m_knownIds) {
+        auto ids = std::make_shared<AiOpportunityFire::KnownUnits>();
+        ids->reserve(m_index.size());
+        for (const auto& entry : m_index) ids->insert(entry.first);
+        m_knownIds = ids;
+    }
+    return m_knownIds;
 }
 
 CAIUnit* CAIUnitList::GetUnitNY( DWORD dwId )

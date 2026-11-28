@@ -426,7 +426,6 @@ protected:
 	CPoint				m_ptLMB;			// point moved from with LMB
 	int						m_iMoveCur;		// which move cur
 
-	BOOL					m_bShowRes;		// show the resource tiles
 
 	CHexCoord			m_hexRoadStart;//where the road starts
 
@@ -507,6 +506,7 @@ public:
 	void					DestroyAllWindows ();
 	void					SelectOff ();
 	void					XilDiscovered ();
+	void                    ToggleResourceOverlay () { SetResourceOverlay( !m_bShowRes ); }
 	int						GetNumWindows ();
 	CWndArea *		BringToTop ();
 	CWndArea *		GetTop ();
@@ -524,6 +524,8 @@ public:
 	BOOL					HaveAttack () const { return m_bLcSet; }
 
 protected:
+	void                    SetResourceOverlay( BOOL show );
+	BOOL                    m_bShowRes = FALSE;
 	CHexCoord			m_hexLastCombat;
 	BOOL					m_bLcSet;
 	CWndArea *		m_pTopArea = nullptr;	// SDL2: last-focused area window (GetTop)

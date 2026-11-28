@@ -12,8 +12,8 @@ RUN
 @EN_CONTENTS@
 
 MULTIPLAYER
-  TCP/IP multiplayer is supported, and works between Windows, Linux and macOS
-  builds of this same release.
+  TCP/IP multiplayer works across Windows, Linux and macOS. Everyone must
+  use the same build. Older builds are refused when joining.
 
 UI SCALING
   Options > UI Scale offers Auto, 100%, 125%, 150%, 175%, and 200%.
@@ -22,7 +22,10 @@ UI SCALING
   100% when no reliable scale is available. Choose a fixed percentage if needed.
   Large dialogs scroll with the mouse wheel; Shift+wheel scrolls horizontally.
   Tab moves focus and brings controls into view. OK/Cancel stay visible.
-  Existing 3.00 saves remain compatible (save-format version is unchanged).
+
+SAVED GAMES
+  This build writes save format 10 and loads saves from 3.00.016 and older.
+  Earlier builds cannot open saves written by this build.
 
 If the game reports a renderer problem, the software renderer can be selected
 from the in-game Options screen.

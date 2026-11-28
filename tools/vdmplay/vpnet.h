@@ -35,6 +35,9 @@ public:
     //+ Send the data to the link
     virtual BOOL Send(LPVOID data, DWORD dataSize, DWORD flags) = 0;
 
+    // Replay data queued before a failed dial, when no bytes reached the wire.
+    virtual BOOL SendPendingConnectData(CNetLink&) { return TRUE; }
+
     //+ Read the data form the link, return actual count of bytes read
     virtual DWORD Receive(LPVOID buf, DWORD bufSize) = 0;
 

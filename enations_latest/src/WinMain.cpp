@@ -9,7 +9,7 @@
 // Defining our own WinMain here makes the linker prefer this entry over
 // the MFC one. We then directly drive the CConquerApp lifecycle:
 //   theApp.m_hInstance = hInstance
-//   theApp.InitInstance()
+//   theApp.InitializeGame()
 //   theApp.Run()
 //   theApp.ExitInstance()
 //---------------------------------------------------------------------------
@@ -185,9 +185,13 @@ extern "C" int APIENTRY WinMain( HINSTANCE hInstance,
 
     // App lifecycle.
     int exitCode = 0;
-    if ( theApp.InitInstance() )
-    {
+    const auto startup = theApp.InitializeGame();
+    if ( startup == CConquerApp::StartupResult::Ready )
         exitCode = theApp.Run();
+    else if ( startup == CConquerApp::StartupResult::Failed )
+    {
+        fprintf( stderr, "Enemy Nations initialization failed.\n" );
+        exitCode = EXIT_FAILURE;
     }
     // Run() has returned: the main loop is gone for good, so a "silent main
     // thread" from here on is just shutdown, not a hang. Stop the watchdog.

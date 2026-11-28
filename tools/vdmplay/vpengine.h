@@ -345,7 +345,7 @@ struct genericMsg : CRef {
 
     LPVOID Contents() { return 1 + &hdr; }
 
-    DWORD ContentSize() const { return hdr.msgSize ? (hdr.msgSize - sizeof(hdr)) : 0u; }
+    DWORD ContentSize() const { return hdr.msgSize >= sizeof(hdr) ? hdr.msgSize - sizeof(hdr) : 0u; }
 
 #ifdef USE_VPMEM
     void* operator new(size_t s, size_t moreData)
@@ -423,20 +423,15 @@ struct plrInfoMsg : genericMsg {
 
     VPPLAYERINFO data;
 
-    // Zero the payload. The ctors used to initialise only the header, leaving
-    // seq/data/playerData as allocator residue — and operator new is
-    // `new char[s + moreData]`, which does not zero. Those bytes go on the wire
-    // (measured on sesInfoMsg: a UTF-16 registry path reached the registration
-    // server). Sized from the members, NOT from hdr.msgSize: this ctor's size
-    // expression adds sizeof(playerName) where sesInfoMsg subtracts it, so
-    // msgSize is 2 bytes LARGER than the allocation and memsetting by it would
-    // turn a read overrun into a write overrun. See board 2026-08-23.
+    // Older peers expect the extra bytes after the player data on the wire.
+    static constexpr size_t WirePadding = sizeof(VPPLAYERINFO::playerName);
+
     plrInfoMsg() { memset( &seq, 0, sizeof( seq ) + sizeof( data ) ); }
 
     plrInfoMsg(size_t dataSize) :
             genericMsg(PenumREP,
-                       sizeof(seq) + dataSize + sizeof(data) + sizeof(data.playerName)) {
-        memset( &seq, 0, sizeof( seq ) + sizeof( data ) + dataSize );
+                       sizeof(seq) + dataSize + sizeof(data) + WirePadding) {
+        memset( &seq, 0, ContentSize() );
     }
 };
 
@@ -1319,7 +1314,9 @@ public:
                    CPlayerMap *players,
                    CWSMap *wsMap,
                    DWORD maxAge = VP_SERVER_AGE_PERIOD);
+    ~CRemoteSession() override;
 
+    BOOL CloseSession() override;
     virtual BOOL ConnectToServer(LPCVPNETADDRESS addr, LPVOID userData);
 
     virtual BOOL LookForServer(LPVOID data);
@@ -1382,7 +1379,9 @@ public:
     // fired in parallel with the UDP query for a directed reg server (happy-eyeballs) so
     // discovery survives a UDP-blocked path. TryTcpEnumFallback() does the connect+send.
     BOOL m_tcpEnumTried;
+    CNetLink* m_tcpEnumLink;
     void TryTcpEnumFallback();
+    void OnDiscoveredSession(sesInfoMsg* msg);
     CLocalJoin *m_pendingJoin;
     BOOL m_connected;
 

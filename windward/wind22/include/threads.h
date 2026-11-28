@@ -22,6 +22,10 @@ void myThreadClose (THREADEXITFUNC fnExit);
 void myThreadInit (AITHREAD fnThread);
 void myYieldThread ();
 void myThreadTerminate ();
+bool myBeginAiPass();
+void myEndAiPass();
+bool myPauseAiPasses(DWORD timeoutMs);
+void myResumeAiPasses();
 void myPauseThread ( BOOL bPause );
 
 // Worker-generation support: myThreadClose() bumps the generation, so a

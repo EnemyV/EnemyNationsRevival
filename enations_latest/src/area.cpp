@@ -797,12 +797,16 @@ void CAreaList::SetLastAttack( CHexCoord const& _hex )
     }
 }
 
+static BOOL MineralOverlayShown( );
+
 void CAreaList::AddWindow( CWndArea* pWnd )
 {
 
     ASSERT_VALID( this );
     ASSERT_VALID( pWnd );
 
+    if ( GetCount( ) == 0 )
+        m_bShowRes = MineralOverlayShown( );
     AddTail( pWnd );
     m_pTopArea = pWnd;  // newest opened window becomes the top
 }
@@ -920,17 +924,8 @@ void CAreaList::SelectOff( )
 void CAreaList::XilDiscovered( )
 {
 
-    POSITION pos;
-    for ( pos = GetHeadPosition( ); pos != NULL; )
-    {
-        CWndArea* pWndArea = GetNext( pos );
-        ASSERT_STRICT_VALID( pWndArea );
-        if ( pWndArea->m_bShowRes )
-        {
-            pWndArea->ResClicked( );
-            pWndArea->ResClicked( );
-        }
-    }
+    if ( m_bShowRes && GetCount( ) > 0 )
+        SetResourceOverlay( TRUE );
 }
 
 
@@ -1445,7 +1440,6 @@ CWndArea::CWndArea( )
     m_bNewPos     = TRUE;
     m_uMouseMode  = lmb_nothing;
     m_bNewSound   = TRUE;
-    m_bShowRes    = FALSE;
     m_pSelUnder   = NULL;
     m_bScrollBars = FALSE;
 
@@ -1672,11 +1666,6 @@ void CWndArea::Create( CMapLoc const& ml, CUnit* pUnit, BOOL bFirst )
 
     // the area map is always added at the head, everything else at the tail
     theAnimList.push_front( this );
-
-    // The resource overlay lives in the shared CHex sprites (serialized with the map),
-    // but m_bShowRes starts FALSE. Take it from the map so a loaded save showing the
-    // overlay is not treated as off (XilDiscovered would skip it and Xilitium never shows).
-    m_bShowRes = MineralOverlayShown( );
 
     // set the cursor of starting
     if ( bFirst )
@@ -2753,6 +2742,9 @@ void CWndArea::Draw( )
     {
         Perf::ScopeCounter _cap( "a.topanel" );
         RenderingAdapter::RenderToPanel( &m_aa, m_aa.m_sdlPanel );
+        // Fractional software zoom presents after the DIB is restored below.
+        m_aa.m_sdlPanel->CaptureSoftwareMarquee(
+            m_iMode == normal_select && !m_bLineMove && !m_selRect.IsRectEmpty( ) );
     }
 
     // Sync area static bar position and z-order to area panel
@@ -4532,6 +4524,11 @@ void CWndArea::RotateBuildDir( int iStep )
 
 void CWndArea::ResClicked( )
 {
+    theAreaList.ToggleResourceOverlay( );
+}
+
+void CAreaList::SetResourceOverlay( BOOL show )
+{
     static int aiRes[] = { -1, -1, 3, 3, -1, -1, 2, -1, 0, 1 };
 
     // Same m_pMe==NULL teardown/loading-stall guard as OnLButtonUp: this is a
@@ -4539,7 +4536,7 @@ void CWndArea::ResClicked( )
     if ( theGame._GetMe( ) == NULL )
         return;
 
-    m_bShowRes = !m_bShowRes;
+    m_bShowRes = show;
 
     // Resource-view toggle swaps hex sprites to/from the minerals overlay directly
     // (m_psprite, bypassing SetVisibleType). A raw ++g_enTerrainEditGen does NOT
@@ -4605,7 +4602,8 @@ void CWndArea::ResClicked( )
         }
     }
 
-    InvalidateWindow( );
+    for ( POSITION window = GetHeadPosition( ); window != NULL; )
+        GetNext( window )->InvalidateWindow( );
 }
 
 void CWndArea::OnLButtonDown( UINT nFlags, CPoint point )

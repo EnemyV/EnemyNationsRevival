@@ -372,7 +372,7 @@ class CNetPlay : public CNetCmd
 class CNetToAi : public CNetCmd
 {
   public:
-    CNetToAi( CPlayer* pPlyr );
+    explicit CNetToAi( int netId );
 
     int m_iPlyrNum;
 };
@@ -1373,7 +1373,7 @@ class CMsgCancelLoad : public CNetCmd
 {
   public:
     CMsgCancelLoad( ): CNetCmd( cancel_load ) {}
-    CMsgCancelLoad( CPlayer* pPlyr );
+    explicit CMsgCancelLoad( int netId );
 
     int m_iNetNum;
 };

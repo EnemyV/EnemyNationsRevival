@@ -472,6 +472,58 @@ BOOL CVpSession::PunchHandlePong( natPunchMsg* msg, CNetAddress* from, PunchPeer
 }
 
 
+static BOOL HasCompletePayload( genericMsg* msg ) {
+    const DWORD bytes = msg->ContentSize();
+    switch ( msg->hdr.msgKind ) {
+    case SenumREP: {
+        constexpr size_t prefix = offsetof( VPSESSIONINFO, sessionName );
+        if ( bytes < prefix )
+            return FALSE;
+        const auto& info = ( (sesInfoMsg*)msg )->data;
+        return info.dataSize <= VP_MAXSESSIONDATA && info.dataSize <= bytes - prefix;
+    }
+    case JoinREQ:
+    case JoinREP:
+    case JoinADV:
+    case LeaveREQ:
+    case PenumREP: {
+        constexpr size_t prefix = sizeof( plrInfoMsg::seq ) + offsetof( VPPLAYERINFO, playerName );
+        if ( bytes < prefix )
+            return FALSE;
+        const auto& info = ( (plrInfoMsg*)msg )->data;
+        return info.dataSize <= VP_MAXPLAYERDATA && info.dataSize <= bytes - prefix;
+    }
+    case FtREQ:
+    case FtACK:
+        return bytes >= sizeof( VPFTINFO );
+    case NatPunchREQ:
+    case NatPunchFWD:
+    case NatPunchREP:
+    case NatPunchPING:
+    case NatPunchPONG:
+        return bytes >= sizeof( natPunchInfo );
+    default:
+        return TRUE;
+    }
+}
+
+
+static genericMsg* ReceiveDatagram( CNetLink* link, CNetAddress& addr ) {
+    // An extra byte distinguishes a maximum-size record from a truncated datagram.
+    constexpr size_t capacity = VP_MAXSENDDATA + 1;
+    genericMsg* msg = new( capacity - sizeof( VPMSGHDR ) ) genericMsg;
+    if ( !msg )
+        return NULL;
+    const DWORD count = link->ReceiveFrom( msg->Data(), capacity, addr );
+    if ( count < sizeof( VPMSGHDR ) || count >= capacity ||
+         msg->Size() < sizeof( VPMSGHDR ) || msg->Size() > count || !HasCompletePayload( msg ) ) {
+        msg->Unref();
+        return NULL;
+    }
+    return msg;
+}
+
+
 void CVpSession::OnSafeData( CNetLink* link ) {
     DWORD waitingDataCount;
     DWORD count;            // how much data we've actually got form the net
@@ -483,6 +535,11 @@ void CVpSession::OnSafeData( CNetLink* link ) {
     if ( m_net->KeepingBoundaries() ) {
         // Fine, the underlying protocol is doing the job for us,
         while ( 0 != ( waitingDataCount = link->HasData() ) ) {
+            if ( waitingDataCount < sizeof( VPMSGHDR ) || waitingDataCount > VP_MAXSENDDATA ) {
+                OnDisconnect( link );
+                return;
+            }
+
             msg = new( (size_t)waitingDataCount - sizeof( VPMSGHDR ) ) genericMsg;
             if ( !msg ) {
                 SetError( VP_ERR_NOMEM );
@@ -493,7 +550,8 @@ void CVpSession::OnSafeData( CNetLink* link ) {
             count = link->Receive( msg->Data(), waitingDataCount );
 
 
-            if ( ( count < sizeof( VPMSGHDR ) ) || ( count < msg->Size() ) )  // ignore badly formatted messages
+            if ( count < sizeof( VPMSGHDR ) || msg->Size() < sizeof( VPMSGHDR ) ||
+                 msg->Size() > count || !HasCompletePayload( msg ) )
             {
                 msg->Unref();
                 continue;
@@ -558,7 +616,8 @@ void CVpSession::OnSafeData( CNetLink* link ) {
 
             link->m_pPartialMsg = NULL;
             link->m_partialGot = 0;
-            ProcessSafeData( link, pm );
+            if ( HasCompletePayload( pm ) )
+                ProcessSafeData( link, pm );
             pm->Unref();
             continue;   // more messages may already be buffered
         }
@@ -609,7 +668,8 @@ void CVpSession::OnSafeData( CNetLink* link ) {
             return;
         }
 
-        ProcessSafeData( link, msg );
+        if ( HasCompletePayload( msg ) )
+            ProcessSafeData( link, msg );
         msg->Unref();
     }
 
@@ -834,7 +894,7 @@ CLocalPlayer* CVpSession::MakeLocalPlayer( LPCSTR playerName,
                                            DWORD  playerFlags ) {
     size_t playerDataSize = 256;
 
-    plrInfoMsg* pInfoMsg = new( playerDataSize ) plrInfoMsg( playerDataSize );
+    plrInfoMsg* pInfoMsg = new( playerDataSize + plrInfoMsg::WirePadding ) plrInfoMsg( playerDataSize );
     m_net->GetAddress( &pInfoMsg->data.playerAddress );
     pInfoMsg->data.playerFlags = playerFlags;
     _fmemcpy( pInfoMsg->data.playerName, playerName, playerDataSize );
@@ -1270,18 +1330,16 @@ void CLocalSession::ProcessSafeData( CNetLink* link, genericMsg* msg ) {
 
 //+ Process data coming from unsafe link
 void CLocalSession::OnUnsafeData( CNetLink* link ) {
-    genericMsg* msg = new( (size_t)VP_MAXSENDDATA ) genericMsg;
-    const DWORD maxReadSize = VP_MAXSENDDATA + sizeof( VPMSGHDR );
     CNetAddress* addr = m_net->MakeAddress();
-    DWORD count = link->ReceiveFrom( msg->Data(), maxReadSize, *addr );
-    BOOL unexpected = FALSE;
-    CWS* ws;
-
-    if ( !count ) {
-        msg->Unref();
+    if ( !addr )
+        return;
+    genericMsg* msg = ReceiveDatagram( link, *addr );
+    if ( !msg ) {
         addr->Unref();
         return;
     }
+    BOOL unexpected = FALSE;
+    CWS* ws;
 
     for ( int pi = 0; pi < MAX_PUNCH_PEERS; pi++ )
         PunchNoteTraffic( m_punch[pi], addr );
@@ -1764,12 +1822,27 @@ CRemoteSession::CRemoteSession( CTDLogger* log,
                                 CWSMap* wsMap, DWORD maxAge ):
     CVpSession( log, net, players, wsMap ), m_serverWS( NULL ), m_pendingJoin( NULL ),
     m_initialJoin( TRUE ), m_serverEnumData( NULL ), m_maxServerAge( maxAge ), m_connected( FALSE ),
-    m_tcpEnumTried( FALSE ), m_hasAltServer( FALSE ), m_altServerUserData( NULL ),
+    m_tcpEnumTried( FALSE ), m_tcpEnumLink( NULL ), m_hasAltServer( FALSE ), m_altServerUserData( NULL ),
     m_redialPending( FALSE ), m_dialStart( 0 ),
     m_punchWanted( FALSE ), m_punchLastArm( 0 ) {
     memset( &m_altServerAddr, 0, sizeof( m_altServerAddr ) );
     memset( &m_punchSessionId, 0, sizeof( m_punchSessionId ) );
     m_punch.Reset();
+}
+
+
+CRemoteSession::~CRemoteSession() {
+    if ( m_tcpEnumLink )
+        m_tcpEnumLink->Unref();
+}
+
+
+BOOL CRemoteSession::CloseSession() {
+    if ( m_tcpEnumLink ) {
+        m_tcpEnumLink->Unref();
+        m_tcpEnumLink = NULL;
+    }
+    return CVpSession::CloseSession();
 }
 
 
@@ -1822,75 +1895,31 @@ BOOL CRemoteSession::LookForServer( LPVOID data ) {
     msg->Unref();
     AgeServerList();
 
-    // TCP-enum (phase-3): UDP is always tried first (above). Then, for a DIRECTED reg
-    // server, also fire a one-shot TCP query in PARALLEL ("happy-eyeballs", per win) —
-    // because the enum's WM_TIMER re-poll does NOT fire on POSIX, so a Search yields only
-    // ONE LookForServer call (linux2 [08:10Z]) — we can't wait for "no reply after N
-    // polls". The reg server answers whichever (UDP or TCP) reaches it; replies dedup in
-    // m_wsMap. When UDP :1707 is blocked, only the TCP probe gets through -> discovery
-    // still works. Additive: the UDP path is untouched; fires at most once per enum
-    // session; no-op on broadcast-only LANs (MakeServerStreamAddress == NULL).
+    // Probe the directed registry over TCP in parallel with the UDP search.
     TryTcpEnumFallback();
 
     return TRUE;
 }
 
 
-// TCP-enum (phase-3, mac 2026-06-26): the client's UDP->TCP enum auto-fallback. Called
-// from LookForServer once the directed UDP query has gone unanswered for ~2 poll periods.
-// Trigger is clean vs "serving 0": iserve replies DummyREQ even with 0 hosts, which sets
-// m_serverSeen (MatchAddress) — so !IsServerSeen() means UDP genuinely didn't reach the
-// reg server, NOT that it's empty. Connects TCP to the reg server's well-known port and
-// sends a SenumREQ over the stream (queued + flushed on FD_CONNECT via SendWaitingData,
-// exactly like the join flow); the reply arrives via ProcessSafeData's SenumREP case.
-// Reuses m_serverWS — safe because the ENUM session is a distinct object from the JOIN
-// session (MakeSessionEnum vs JoinSession) and is torn down at StopEnumSessions.
 void CRemoteSession::TryTcpEnumFallback() {
-    if ( m_tcpEnumTried || m_connected || m_serverWS )
+    if ( m_tcpEnumTried || m_connected || m_serverWS || m_net->IsServerSeen( NULL ) )
         return;
 
-    // Already heard from the directed reg server over UDP? Then UDP works — don't fall back.
-    VPNETADDRESS seen;
-    memset( &seen, 0, sizeof( seen ) );
-    if ( m_net->IsServerSeen( &seen ) )
-        return;
-
-    // No directed reg server configured (broadcast-only LAN) / non-TCP net => no fallback.
-    CNetAddress* sa = m_net->MakeServerStreamAddress();
-    if ( !sa )
+    CNetAddress* addr = m_net->MakeServerStreamAddress();
+    if ( !addr )
         return;
 
     m_tcpEnumTried = TRUE;
+    m_tcpEnumLink = m_net->MakeSafeLink( addr, NULL );
+    addr->Unref();
 
-    { static int nt = -1; if ( nt < 0 ) nt = getenv( "EN_NETTRACE" ) ? 1 : 0;
-      if ( nt ) {
-          char ab[128] = {0}; sa->GetPrintForm( ab, sizeof( ab ) );
-          fprintf( stderr, "[nettrace] enum: no UDP reply from reg server -> TCP-enum fallback connect to %s\n", ab ); } }
-
-    CNetLink* link = m_net->MakeSafeLink( sa, NULL );
-    if ( !link ) {
-        sa->Unref();
-        return;
+    if ( m_tcpEnumLink ) {
+        genericMsg req( SenumREQ, 0 );
+        if ( !m_tcpEnumLink->Send( req.Data(), req.Size(), VP_MUSTDELIVER ) )
+            OnDisconnect( m_tcpEnumLink );
     }
-
-    m_serverWS = MakeRemoteWS( sa, link, NULL );
-    if ( m_serverWS ) {
-        m_wsMap->Register( m_serverWS );
-        link->Unref();
-
-        // Send the SenumREQ over the (async-connecting) TCP link; it queues and flushes
-        // on FD_CONNECT (SendWaitingData), same as the join flow's JoinREQ.
-        genericMsg* req = new( 0 ) genericMsg( SenumREQ, 0 );
-        sendDataInfo info( req->Data(), req->Size(), VP_MUSTDELIVER, NULL, this );
-        m_serverWS->SendData( info );
-        req->Unref();
-    }
-
-    sa->Unref();
 }
-
-
-
 
 
 BOOL CRemoteSession::SendData( VPPLAYERID toId,
@@ -2175,7 +2204,7 @@ BOOL CRemoteSession::OnPenumREP( plrInfoMsg* msg, CRemoteWS* ws ) {
     // about local players
 
     CPlayer* p = m_players->PlayerAtId( msg->data.playerId );
-    if ( !p->IsLocal() )
+    if ( !p || !p->IsLocal() )
         return OnJoinADV( msg, ws );
 
     return TRUE;
@@ -2254,6 +2283,20 @@ void CRemoteSession::AgeServerList() {
 }
 
 
+void CRemoteSession::OnDiscoveredSession( sesInfoMsg* msg ) {
+    CNetAddress* address = m_net->MakeAddress( &msg->data.sessionId );
+    if ( !address )
+        return;
+
+    CRemoteWS* ws = MakeRemoteWS( address, NULL, NULL );
+    address->Unref();
+    if ( ws ) {
+        OnSenumREP( msg, ws );
+        ws->Unref();
+    }
+}
+
+
 BOOL CRemoteSession::OnSenumREP( sesInfoMsg* msg, CRemoteWS* ws ) {
     VPENTER( CRemoteSession::OnSenumREP );
 
@@ -2316,7 +2359,7 @@ BOOL CRemoteSession::OnSenumREP( sesInfoMsg* msg, CRemoteWS* ws ) {
             PostNotification( upg );
         }
 
-        ws->Touch();
+        knownWs->Touch();
         VPLEAVEBOOL( CRemoteSession::OnSenumREP, FALSE );
         return FALSE;
     }
@@ -2441,6 +2484,13 @@ void CRemoteSession::OnDisconnect( CNetLink* link ) {
         return;
     }
 
+    if ( m_tcpEnumLink == link ) {
+        m_tcpEnumLink = NULL;
+        link->Unref();
+        VPEXIT();
+        return;
+    }
+
     // Dial-both fallback: the PRIMARY candidate's connect dropped BEFORE we joined
     // (m_connected still FALSE — the async EINPROGRESS-then-fail that lands here for an
     // unreachable candidate). If ConnectToServer stashed an alternate, re-dial it ONCE
@@ -2483,25 +2533,6 @@ void CRemoteSession::OnDisconnect( CNetLink* link ) {
         VPTRACE( ( "CRemoteSession::OnDisconnect - link to server broken" ) );
         m_connected = FALSE;
 
-        // ROOT FIX (iserve/TCP-discovered join bail): m_tcpEnumTried means THIS is the
-        // ENUM/discovery session and m_serverWS is the TCP-enum fallback probe to the
-        // REG SERVER (TryTcpEnumFallback) — NOT a joined game host. When that probe link
-        // drops (iserve exits after serving, or StopEnum tears the enum down), posting
-        // VP_SESSIONCLOSE makes the app's OnMsgSessionClose (netapi.cpp:490) think the
-        // joined game closed; since "me" is NULL mid-browse it calls theNet.Close(TRUE),
-        // whose deferred vpCleanup DESTROYS the SHARED vp handle the subsequent Join needs
-        // -> vpJoinSession(NULL) -> IDS_VPJOIN_FAILED. Functionally pinned by linux2's
-        // m_vpHdl lifecycle trace @028bc7fc (Close(delay=1)->cleanup nulled the handle,
-        // FatalError tracer 0 => VP_SESSIONCLOSE path, not VP_NETDOWN). A discovery-probe
-        // teardown is benign — drop it quietly; never post a session-close for it. Real
-        // join sessions (m_tcpEnumTried==FALSE; separate object) keep the notification.
-        if ( m_tcpEnumTried ) {
-            if ( JoinAddrLogOn() )
-                fprintf( stderr, "[join-addr] OnDisconnect: enum TCP-fallback probe link dropped — suppressing VP_SESSIONCLOSE (it was destroying the shared join handle)\n" );
-            VPEXIT();
-            return;
-        }
-
         CNotification* n = new CNotification( VP_SESSIONCLOSE, 0, 0, 0 );
         if ( !n ) {
             FatalError( VP_ERR_NOMEM );
@@ -2524,6 +2555,9 @@ void CRemoteSession::OnDisconnect( CNetLink* link ) {
              !( (CRemoteWS*)ws )->m_relayMode ) {
             ( (CRemoteWS*)ws )->m_relayMode = TRUE;
             RelayLog( "client: direct peer link lost -> RELAY MODE (sticky)" );
+            if ( m_serverWS && m_serverWS->m_safeLink &&
+                 !link->SendPendingConnectData( *m_serverWS->m_safeLink ) )
+                RelayLog( "client: could not forward queued data through the host" );
         }
         ( (CRemoteWS*)ws )->StopUsingSafeLink();
     }
@@ -2534,6 +2568,12 @@ void CRemoteSession::OnDisconnect( CNetLink* link ) {
 
 
 void CRemoteSession::ProcessSafeData( CNetLink* link, genericMsg* msg ) {
+    if ( m_tcpEnumLink == link ) {
+        if ( msg->hdr.msgKind == SenumREP )
+            OnDiscoveredSession( (sesInfoMsg*)msg );
+        return;
+    }
+
     BOOL unexpected = FALSE;
 
     switch ( msg->hdr.msgKind ) {
@@ -2616,31 +2656,15 @@ void CRemoteSession::ProcessSafeData( CNetLink* link, genericMsg* msg ) {
 
 //+ Process data coming from unsafe link
 void CRemoteSession::OnUnsafeData( CNetLink* link ) {
-    const DWORD maxReadSize = link->HasData();
-    genericMsg* msg = new( (size_t)maxReadSize - sizeof( VPMSGHDR ) ) genericMsg;
     CNetAddress* addr = m_net->MakeAddress();
-    DWORD count = link->ReceiveFrom( msg->Data(), maxReadSize, *addr );
+    if ( !addr )
+        return;
+    genericMsg* msg = ReceiveDatagram( link, *addr );
+    if ( !msg ) {
+        addr->Unref();
+        return;
+    }
     BOOL unexpected = FALSE;
-
-    // iserve receive diagnostic (EN_ISERVE_LOG): proves the POSIX pump is actually
-    // delivering datagram FD_READ events to the reg server's handler at all. If this
-    // never logs while a datagram is sent to the bound :1707 socket, the socket isn't
-    // being selected-for-read (pump/registration), NOT a parse/dispatch issue downstream.
-    if ( IserveLogOn() )
-        fprintf( stderr, "[iserve] OnUnsafeData ENTER (pump delivered a datagram FD_READ) count=%lu\n",
-                 (unsigned long)count );
-
-    if ( count < sizeof( VPMSGHDR ) ) {
-        msg->Unref();
-        return;
-    }
-
-
-    if ( count < msg->Size() )  // ignore badly formatted messages
-    {
-        msg->Unref();
-        return;
-    }
 
     PunchNoteTraffic( m_punch, addr );
 
@@ -2651,7 +2675,7 @@ void CRemoteSession::OnUnsafeData( CNetLink* link ) {
     // the wrong message type for directed registration.
     if ( IserveLogOn() )
         fprintf( stderr, "[iserve] OnUnsafeData RX datagram msgKind=%d size=%lu (SenumREP=%d SenumREQ=%d)\n",
-                 (int)msg->hdr.msgKind, (unsigned long)count, (int)SenumREP, (int)SenumREQ );
+                 (int)msg->hdr.msgKind, (unsigned long)msg->Size(), (int)SenumREP, (int)SenumREQ );
 
     switch ( msg->hdr.msgKind ) {
     case  UDataREQ:
@@ -2681,22 +2705,10 @@ void CRemoteSession::OnUnsafeData( CNetLink* link ) {
         // receiving enum replies (base impl is empty).
         StampRegistration( siMsg, addr );
 
-        CNetAddress* addr2 = m_net->MakeAddress( &siMsg->data.sessionId );
-
-        if ( !addr2 )
-            break;
-        CRemoteWS* ws = MakeRemoteWS( addr2, NULL, NULL );
-        addr2->Unref();
-        if ( !ws )
-            break;
-
-
-
-        OnSenumREP( siMsg, ws );
+        OnDiscoveredSession( siMsg );
         if ( IserveLogOn() )
             fprintf( stderr, "[iserve] SenumREP processed (host registration) -> registry now %d session(s)\n",
                      (int)m_wsMap->Count() );
-        ws->Unref();
         break;
     }
 
@@ -3413,7 +3425,7 @@ void CRegisterySession::OnNatPunchREQ( natPunchMsg* msg, CNetAddress* from ) {
 
 CPlayer::CPlayer( LPVPPLAYERINFO pInfo, CWS* ws ): m_ws( ws ), m_info( NULL ) {
     if ( pInfo ) {
-        m_info = new( (size_t)pInfo->dataSize ) plrInfoMsg( (size_t)pInfo->dataSize );
+        m_info = new( (size_t)pInfo->dataSize + plrInfoMsg::WirePadding ) plrInfoMsg( (size_t)pInfo->dataSize );
         if ( m_info ) {
             _fmemcpy( &m_info->data, pInfo, vpPlayerInfoSize( pInfo ) );
         }

@@ -28,6 +28,9 @@ typedef long (*vpSelectDispatchFn)(void* ctx, SOCKET s, void* hWnd, long lParam)
 // mask == 0 deregisters the socket (mirrors WSAAsyncSelect(s,...,0)).
 void vpNetSelectSet(SOCKET s, vpSelectDispatchFn fn, void* ctx, void* hWnd, long mask);
 
+// Request a writable event after a nonblocking send leaves queued data.
+void vpNetSelectArmWrite(SOCKET s);
+
 // Forget a socket entirely (call when the socket is closed).
 void vpNetSelectClear(SOCKET s);
 

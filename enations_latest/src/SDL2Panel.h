@@ -156,7 +156,8 @@ public:
     bool PresentsGpuTerrain() const;
     bool CanSmoothZoom();
     bool EnsureZoomOverlay(SDL_Surface* source);
-    SDL_Surface* GetSoftwareMapSurface(bool refresh = false);
+    void CaptureSoftwareMarquee(bool visible);
+    SDL_Surface* GetSoftwareMapSurface(bool refresh = false, bool snapshot = false);
     void SetMapZoomScale(float scale) { m_mapZoomScale = scale; if (scale <= 1.0f) m_zoomPresentationFailed = false; SetDirty(); }
     float GetMapZoomScale() const { return m_mapZoomScale; }
     float GetPresentedMapZoomScale() const { return m_zoomPresentationFailed ? 1.0f : m_mapZoomScale; }
@@ -312,6 +313,7 @@ private:
     float m_mapZoomScale = 1.0f;
     SDL_Surface* m_zoomOverlay = nullptr;
     SDL_Surface* m_nativeMapSurface = nullptr;
+    bool m_marqueeSnapshot = false;
     bool m_zoomPresentationFailed = false;
     SDL_Texture* m_zoomOverlayTex = nullptr;
     struct SDL_Texture*  m_contentRT   = nullptr;

@@ -37,6 +37,7 @@
 #include "scenario.h"
 #include "sprite.h"
 #include "stdafx.h"
+#include <vector>
 #include "terrain.inl"
 #include "unit.inl"
 #include "vehicle.inl"
@@ -441,6 +442,8 @@ static void MpStartHandshakeWatchdog( )
                          pPlr->GetPlyrNum( ), pPlr->GetName( ), pPlr->GetNetNum( ),
                          (int)( MP_WAIT_AI_TIMEOUT_MS / 1000 ) );
             pPlr->SetState( CPlayer::replace );
+            if ( pPlr->GetNetNum( ) != 0 )
+                theNet.DeletePlayer( pPlr->GetNetNum( ) );
             bDropped = TRUE;
         }
     }
@@ -596,7 +599,7 @@ BOOL CConquerApp::FullYield( )
 BOOL CConquerApp::YieldAndRenderNoEvent( )
 {
 
-    int iCheck = 0;
+    static unsigned int iCheck = 0;
 
     // see if we need to render
     iCheck++;
@@ -1600,32 +1603,27 @@ void CConquerApp::GraphicsEnginePump( )
         // operate the vehicles
         {
         Perf::ScopeSlot _perfOperV( Perf::SEC_OPER_V );   // dtor runs even on the goto below
-        pos = theVehicleMap.GetStartPosition( );
-        while ( pos != NULL )
+        // Yield can dispatch a creation or deletion. Keep this tick's ordered
+        // IDs so the iterator never crosses a yield and each survivor runs once.
+        std::vector<DWORD> vehicleIds;
+        vehicleIds.reserve( theVehicleMap.GetCount( ) );
+        for ( pos = theVehicleMap.GetStartPosition( ); pos != NULL; )
         {
-            DWORD     dwID;
-            CVehicle* pVeh;
-            theVehicleMap.GetNextAssoc( pos, dwID, pVeh );
-            ASSERT_STRICT_VALID( pVeh );
-            pVeh->Operate( );
+            DWORD id;
+            CVehicle* vehicle;
+            theVehicleMap.GetNextAssoc( pos, id, vehicle );
+            vehicleIds.push_back( id );
+        }
+        for ( DWORD id : vehicleIds )
+        {
+            CVehicle* vehicle = theVehicleMap._GetVehicle( id );
+            if ( vehicle != NULL )
+                vehicle->Operate( );
 
-            // see if we need to render
-            if ( CheckYield( ) )
+            if ( CheckYield( ) && !theGame.ShouldOperate() )
             {
-                if ( !theGame.ShouldOperate() )
-                {
-                    LeaveCriticalSection( &cs );
-                    goto NoOper;
-                }
-                // get our position again (may have changed)
-                CVehicle* pVehWasOn = pVeh;
-                pos                 = theVehicleMap.GetStartPosition( );
-                while ( pos != NULL )
-                {
-                    theVehicleMap.GetNextAssoc( pos, dwID, pVeh );
-                    if ( pVeh == pVehWasOn )
-                        break;
-                }
+                LeaveCriticalSection( &cs );
+                goto NoOper;
             }
         }
         }
@@ -2597,9 +2595,10 @@ void CVehicleBuilding::BuildVehicle( )
                 return;
             }
 
-            AddToStore( iInd, -( iAmount - m_aiUsed[iInd] ) );
+            const int consumed = iAmount - m_aiUsed[iInd];
+            AddToStore( iInd, -consumed );
+            GetOwner( )->IncMaterialHave( iInd, -consumed );
             m_aiUsed[iInd] = iAmount;
-            GetOwner( )->IncMaterialHave( iInd, -( iAmount - m_aiUsed[iInd] ) );
         }
     }
 

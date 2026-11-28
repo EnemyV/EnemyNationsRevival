@@ -1121,6 +1121,7 @@ void CAIMgr::Manage( void )
         delete pMsg;
         pMsg = NULL;
     }
+    PublishOpportunityFire();
 }
 
 // Block this AI's thread until a message is pending or the idle slice elapses.
@@ -3650,87 +3651,22 @@ void CAIMgr::FakeOutMatMsg( CAIUnit* paiBldg )
     // LeaveCriticalSection(&m_cs);
 }
 
-//
-// have this AI player's goal manager handle opportunity fire
-// when this is called directly from the game
-//
-BOOL CAIMgr::AutoFire( CUnit* pFiring, CUnit const* pTarget )
+// Called after setup, load, and each completed Manage pass. Reads only this
+// worker's AI collections and publishes plain values for the game thread.
+void CAIMgr::PublishOpportunityFire()
 {
-    // get target unit data for decision-making
-    int   iPlayer    = pTarget->GetOwner( )->GetPlyrNum( );
-    DWORD dwID       = pTarget->GetID( );
-    int   utUnitType = (int)pTarget->GetUnitType( );
-
-    // get debuging data for firing unit
-    DWORD dwIDFiring    = pFiring->GetID( );
-    int   utFiringType  = (int)pFiring->GetUnitType( );
-    int   iPlayerFiring = pFiring->GetOwner( )->GetPlyrNum( );
-    int   iTypeTarget, iTypeFiring;
-
-    if ( utFiringType == CUnit::vehicle )
-    {
-        CVehicle* pVeh = (CVehicle*)pFiring;
-        iTypeFiring    = pVeh->GetData( )->GetType( );
-
-        // if carrying units unload them!
-        if ( iPlayerFiring == m_iPlayer && pVeh->GetCargoCount( ) )
-        {
-            CAIUnit* paiUnit = m_plUnits->GetUnitNY( dwIDFiring );
-            // Not a landing craft, which would dump its cargo at sea: where it
-            // lands is the invasion's call (SeekOpfor / CAITaskMgr::UnloadCargo).
-            if ( paiUnit != NULL && iTypeFiring != CTransportData::landing_craft )
-                paiUnit->UnloadCargo( );
+    if (!m_pGoalMgr || !m_pGoalMgr->m_pwaAttribs || !m_plOpFors || !m_plUnits) return;
+    m_opponents.clear();
+    for (POSITION pos = m_plOpFors->GetHeadPosition(); pos != NULL; ) {
+        auto* opponent = static_cast<CAIOpFor*>(m_plOpFors->GetNext(pos));
+        if (opponent) {
+            bool fire = AiOpportunityFire::knownOpponent(opponent->IsAI(), pGameData->m_iSmart,
+                                                          opponent->AtWar());
+            m_opponents.emplace_back(opponent->GetPlayerID(), fire);
         }
     }
-    else if ( utFiringType == CUnit::building )
-    {
-        CBuilding* pBldg = (CBuilding*)pFiring;
-        iTypeFiring      = pBldg->GetData( )->GetType( );
-    }
-
-    // enum {			// run time type identification - use GetUnitType ()
-    //	building,
-    //	vehicle,
-    //	bridge };
-    //
-    //  there are some buildings that we NEVER want to fire on
-    //  as they are offices and apartments, which is a waste
-    if ( utUnitType == CUnit::building )
-    {
-        CBuilding* pBldg = (CBuilding*)pTarget;
-        iTypeTarget      = pBldg->GetData( )->GetType( );
-        if ( iTypeTarget != CStructureData::rocket && iTypeTarget < CStructureData::barracks_2 )
-        {
-
-#ifdef _LOGOUT
-            logPrintf( LOG_PRI_ALWAYS, LOG_AI_MISC,
-                       "\nCAIMgr::AutoFire() on player=%d  unit %ld  building type %d  RETURNED 0", iPlayer, dwID,
-                       iTypeTarget );
-            logPrintf( LOG_PRI_ALWAYS, LOG_AI_MISC, "CAIMgr::AutoFire() firing player=%d  unit %ld  type %d/%d \n",
-                       iPlayerFiring, dwIDFiring, utFiringType, iTypeFiring );
-#endif
-            return ( FALSE );
-        }
-    }
-    else if ( utUnitType == CUnit::vehicle )
-    {
-        CVehicle* pVeh = (CVehicle*)pTarget;
-        iTypeTarget    = pVeh->GetData( )->GetType( );
-    }
-
-
-#ifdef _LOGOUT
-    BOOL bFire = m_pGoalMgr->AutoFire( iPlayer );
-
-    logPrintf( LOG_PRI_ALWAYS, LOG_AI_MISC, "\nCAIMgr::AutoFire() on player=%d  unit %ld  type %d/%d  RETURNED %d",
-               iPlayer, dwID, (int)utUnitType, iTypeTarget, (int)bFire );
-    logPrintf( LOG_PRI_ALWAYS, LOG_AI_MISC, "CAIMgr::AutoFire() firing player=%d  unit %ld  type %d/%d \n",
-               iPlayerFiring, dwIDFiring, utFiringType, iTypeFiring );
-
-    return ( bFire );
-#else
-    return ( m_pGoalMgr->AutoFire( iPlayer ) );
-#endif
+    bool unknown = AiOpportunityFire::unknownOpponent(m_pGoalMgr->m_pwaAttribs[CRaceDef::attack]);
+    m_opportunity->publish(unknown, m_opponents, m_plUnits->SnapshotIds());
 }
 
 //
@@ -4047,7 +3983,7 @@ void CAIMgr::AdjustAttribs( CPlayer* pPlayer )
     // increase racial attributes
     const float fAdd[] = { -0.2, 0.0, 0.25, 0.5 };
     float       fExtra = fAdd[pGameData->m_iSmart];
-    for ( int iInd = 0; iInd <= CRaceDef::num_race; iInd++ )
+    for ( int iInd = 0; iInd < CRaceDef::num_race; iInd++ )
     {
         float fNum = pPlayer->m_InitData.GetRace( iInd );
         switch ( iInd )
@@ -4514,6 +4450,7 @@ void CAIMgr::SetInitialPos( void )
     // place initial units
     pInit->DoIt( );
     delete pInit;
+    PublishOpportunityFire();
 }
 
 void CAIMgr::SaveGame( CArchive& ar )
@@ -4755,6 +4692,7 @@ void CAIMgr::LoadGame( CArchive& ar )
             throw( ERR_CAI_BAD_NEW );
         }
     }
+    PublishOpportunityFire();
 }
 
 void CAIMgr::Load( CArchive& ar )
@@ -4802,8 +4740,7 @@ void CAIMgr::Load( CArchive& ar )
     int iCnt;
     try
     {
-        ar >> iCnt;
-        m_iPlayer = iCnt;
+        // AiLoadGame consumed the leading seat ID when choosing this manager.
         ar >> iCnt;
         m_bIsAI = iCnt;
         ar >> iCnt;
@@ -5028,6 +4965,7 @@ void CAIMgr::AssumeControl( int iBlockX, int iBlockY )
     ReportPlayerStats( );
 
 #endif
+    PublishOpportunityFire();
 }
 
 // Serial (RNG-sensitive) part of AI data creation: PickStartHex draws from the

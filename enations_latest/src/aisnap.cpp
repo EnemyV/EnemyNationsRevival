@@ -25,8 +25,30 @@ extern CRITICAL_SECTION cs;  // the global game lock ("BGL")
 
 namespace
 {
-typedef std::unordered_map<DWORD, AiBldgSnap> BldgMap;
-typedef std::unordered_map<DWORD, AiVehSnap>  VehMap;
+template <typename Snapshot>
+struct SnapshotEntry
+{
+    Snapshot value;
+    bool seen = false;
+};
+
+typedef std::unordered_map<DWORD, SnapshotEntry<AiBldgSnap>> BldgMap;
+typedef std::unordered_map<DWORD, SnapshotEntry<AiVehSnap>> VehMap;
+
+template <typename Map>
+void RemoveMissing( Map& map )
+{
+    for ( auto it = map.begin(); it != map.end(); )
+    {
+        if ( !it->second.seen )
+            it = map.erase( it );
+        else
+        {
+            it->second.seen = false;
+            ++it;
+        }
+    }
+}
 
 // double buffers: [s_iFront] is read by AI threads, the other is the
 // main thread's build target. s_iFront only changes under s_swapLock
@@ -165,8 +187,6 @@ void AiSnap::Publish( void )
     int      iBack = 1 - s_iFront;
     BldgMap& mB    = s_mapBldg[iBack];
     VehMap&  mV    = s_mapVeh[iBack];
-    mB.clear( );
-    mV.clear( );
 
     // copy the world under the game lock — same data the legacy GetCopyData
     // path read, captured at one consistent instant per tick
@@ -207,10 +227,12 @@ void AiSnap::Publish( void )
         DWORD      dwID;
         CBuilding* pBldg;
         theBuildingMap.GetNextAssoc( pos, dwID, pBldg );
-        if ( pBldg == NULL )
+        if ( pBldg == NULL || pBldg->IsFlag( CUnit::dying ) )
             continue;
 
-        FillBldgSnap( pBldg, mB[dwID] );
+        auto& entry = mB[dwID];
+        FillBldgSnap( pBldg, entry.value );
+        entry.seen = true;
     }
 
     pos = theVehicleMap.GetStartPosition( );
@@ -219,13 +241,18 @@ void AiSnap::Publish( void )
         DWORD     dwID;
         CVehicle* pVeh;
         theVehicleMap.GetNextAssoc( pos, dwID, pVeh );
-        if ( pVeh == NULL )
+        if ( pVeh == NULL || pVeh->IsFlag( CUnit::dying ) )
             continue;
 
-        FillVehSnap( pVeh, mV[dwID] );
+        auto& entry = mV[dwID];
+        FillVehSnap( pVeh, entry.value );
+        entry.seen = true;
     }
 
     LeaveCriticalSection( &cs );
+
+    RemoveMissing( mB );
+    RemoveMissing( mV );
 
     // flip front under the swap lock (exclusive): readers in flight finish
     // first; new readers see the fresh buffer
@@ -245,7 +272,7 @@ BOOL AiSnap::CopyBldg( DWORD dwID, AiBldgSnap& out )
     BldgMap::const_iterator it = m.find( dwID );
     if ( it != m.end( ) )
     {
-        out    = it->second;
+        out    = it->second.value;
         bFound = TRUE;
     }
     ReleaseSRWLockShared( &s_swapLock );
@@ -263,7 +290,7 @@ BOOL AiSnap::CopyVeh( DWORD dwID, AiVehSnap& out )
     VehMap::const_iterator it = m.find( dwID );
     if ( it != m.end( ) )
     {
-        out    = it->second;
+        out    = it->second.value;
         bFound = TRUE;
     }
     ReleaseSRWLockShared( &s_swapLock );

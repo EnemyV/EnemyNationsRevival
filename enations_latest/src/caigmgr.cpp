@@ -591,52 +591,6 @@ void CAIGoalMgr::ResetGoalChange( void )
     m_bGoalChange = FALSE;
 }
 
-//
-// called by CAIMgr for AI guidance in opening
-// fire on an opfor unit
-//
-BOOL CAIGoalMgr::AutoFire( int iPlayer )
-{
-    CAIOpFor* pOpFor = m_plOpFors->GetOpFor( iPlayer );
-    // a known opfor
-    if ( pOpFor != NULL )
-    {
-        // OPERATOR DIRECTIVE (#2, AI-vs-AI war) — 2nd half (newwin spec): the high-difficulty
-        // AI-vs-AI auto-alliance override that used to live here (`if ( pOpFor->IsAI() &&
-        // pGameData->m_iSmart > 1 ) return FALSE;`) made AIs NEVER auto-fire on each other on
-        // high diff — even when at war (it short-circuited before the `return pOpFor->AtWar()`
-        // below). Paired with the CAIOpFor::SetRelations override removal (@8ade1040), this is
-        // removed so AIs fire on each other when their attitude-driven relations reach WAR.
-        // Deterministic (the moderate-level GetRandom fuzz was already commented out, so no
-        // RandNum/MP-desync). High-diff AIs still ally when attitude is high (they just no
-        // longer force not-firing).
-
-        // highest level of difficult always fires back
-        if ( !pOpFor->IsAI( ) && pGameData->m_iSmart )
-        {
-            // except for on MODERATE level, when not at war then
-            // make a fuzzy decision to fire
-            /*
-            if( pGameData->m_iSmart == 1 && !pOpFor->AtWar() )
-            {
-                if( pGameData->GetRandom(NUM_DIFFICUTY_LEVELS) )
-                    return( FALSE );
-            }
-            */
-            return ( TRUE );
-        }
-
-        return ( pOpFor->AtWar( ) );
-    }
-    else  // unknown opfor
-    {
-        // consider this AI Player's warlike tendancy
-        if ( m_pwaAttribs[CRaceDef::attack] > 100 )
-            return ( TRUE );
-
-        return ( FALSE );
-    }
-}
 
 //
 // a message was received that did not report an
@@ -9507,7 +9461,7 @@ TryTryAgain:
             iThreat     = 0;
             iBest       = 0;
             dwOpForUnit = 0;
-            int iVehPlayer, iType;
+            int iType;
 
             // a building is not here, and a vehicle is
             if ( !( bUnits & CHex::bldg ) && ( bUnits & ( CHex::ul | CHex::ur | CHex::ll | CHex::lr ) ) )
@@ -9517,72 +9471,31 @@ TryTryAgain:
                 {
                     CVehicle* pVehicle = NULL;
 
-                    BOOL bIsCargo = FALSE;
-                    // this will find only the first vehicle in the hex
-                    for ( int iy = 0; iy < 2; ++iy )
+                    for ( int iy = 0; iy < 2 && pVehicle == NULL; ++iy )
                     {
-                        sub.y = ( hcAt.Y( ) * 2 ) + iy;
-
+                        sub.y = hcAt.Y( ) * 2 + iy;
                         for ( int ix = 0; ix < 2; ++ix )
                         {
-                            sub.x = ( hcAt.X( ) * 2 ) + ix;
-
+                            sub.x = hcAt.X( ) * 2 + ix;
                             EnterCriticalSection( &cs );
                             pVehicle = theVehicleHex.GetVehicle( sub.x, sub.y );
+                            if ( pVehicle != NULL &&
+                                 ( pVehicle->IsFlag( CUnit::dying ) || pVehicle->GetTransport( ) != NULL ||
+                                   pVehicle->GetOwner( )->GetPlyrNum( ) == m_iPlayer ) )
+                                pVehicle = NULL;
                             if ( pVehicle != NULL )
                             {
-                                iVehPlayer  = pVehicle->GetOwner( )->GetPlyrNum( );
-                                iOpForID    = pVehicle->GetOwner( )->GetPlyrNum( );
+                                iOpForID = pVehicle->GetOwner( )->GetPlyrNum( );
                                 dwOpForUnit = pVehicle->GetID( );
-                                if ( pVehicle->GetTransport( ) != NULL )
-                                    bIsCargo = TRUE;
-                            }
-                            else 
-                            {
-                                // it's not where it's supposed to be!
-#ifdef STRICTER_ASSERTS2
-                                ASSERT( FALSE );
-#endif
                             }
                             LeaveCriticalSection( &cs );
-
-
-                            if ( pVehicle != NULL && iVehPlayer == m_iPlayer )
-                            {
-                                iOpForID    = 0;
-                                dwOpForUnit = 0;
-                                pVehicle    = NULL;
-                                continue;
-                            }
-                            else
+                            if ( pVehicle != NULL )
                                 break;
-                        }
-                        if ( pVehicle != NULL )
-                        {
-                            break;
-                        }
-                        else
-                        {
-                            dwOpForUnit = 0;
-                            iOpForID    = 0;
                         }
                     }
 
                     if ( pVehicle != NULL )
                     {
-                        // don't attack our own units
-                        if ( iOpForID == m_iPlayer )
-                        {
-                            dwOpForUnit = 0;
-                            continue;
-                        }
-                        // skip vehicles that are cargo
-                        if ( bIsCargo )
-                        {
-                            dwOpForUnit = 0;
-                            continue;
-                        }
-
                         // skip vehicles we can't reach, which will have
                         // the effect of ships not targeting buildings
                         // and land combat vehicles not targeting ships
@@ -10139,7 +10052,7 @@ DWORD CAIGoalMgr::GetOpForUnitScan( int const* aiHow, int const* aiKindOf, int n
 
                             // skip a dying occupant like an own one, so it cannot hide
                             // a live enemy in another subhex of this hex
-                            if ( pVehicle != NULL && ( iVehOwner == m_iPlayer || bIsDying ) )
+                            if ( pVehicle == NULL || iVehOwner == m_iPlayer || bIsCargo || bIsDying )
                             {
                                 dwVehID  = 0;
                                 pVehicle = NULL;

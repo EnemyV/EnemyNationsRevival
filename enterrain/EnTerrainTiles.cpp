@@ -6,7 +6,7 @@
 #include "EnTerrain.h"
 
 #include <SDL.h>
-#include <cstdlib>
+#include <cstdint>
 #include <cstring>
 #include <utility>
 
@@ -99,6 +99,22 @@ std::string TileSet::MakeKey( const std::string& type, int variant, const std::s
     return type + "_" + std::to_string( variant ) + "_" + stem;
 }
 
+static bool ParseIndex( const std::string& text, int limit, int& value )
+{
+    if ( text.empty() )
+        return false;
+    value = 0;
+    for ( char c : text )
+    {
+        if ( c < '0' || c > '9' )
+            return false;
+        value = 10 * value + ( c - '0' );
+        if ( value > limit )
+            return false;
+    }
+    return true;
+}
+
 // Filename convention from terrainbake: <type>_<variant>_<stem>_z<n>.png
 // e.g. "plain_0_aa010000_z0.png", "coastline_0_ac00h000_z3.png". type and stem
 // contain no underscores, so 4 underscore fields split cleanly.
@@ -119,9 +135,9 @@ static bool ParseName( const std::string& name, std::string& type, int& variant,
     if ( stem.empty() || sZ.size() < 2 || sZ[0] != 'z' )
         return false;
 
-    variant = atoi( sV.c_str() );
-    zoom    = atoi( sZ.c_str() + 1 );
-    return zoom >= 0 && zoom < NUM_ZOOMS;
+    // Terrain variants use the 16-bit sprite index stored in save files.
+    return ParseIndex( sV, UINT16_MAX, variant ) &&
+           ParseIndex( sZ.substr( 1 ), NUM_ZOOMS - 1, zoom );
 }
 
 static SDL_Texture* LoadPng( SDL_Renderer* r, const std::string& path, int& outW, int& outH )

@@ -223,7 +223,8 @@ in a stock Release build.
 ## 5. Tests
 
 Headless tests live under `tests/` and are registered with CTest. Configure with
-`-DBUILD_TESTING=ON` (the default), then run `ctest --test-dir <build-dir> -C Release --output-on-failure`.
+`-DBUILD_TESTING=ON` (the default), build the test executables with
+`cmake --build <build-dir> --config Release --target release_checks`, then run `ctest --test-dir <build-dir> -C Release --output-on-failure`.
 
 - `tests/data` — shipped `datafile.cpp` loader, gameplay-hash walker, net join/publish
   layout, load-join transfer and packet bounds (Windows; compiles the shipped bodies).

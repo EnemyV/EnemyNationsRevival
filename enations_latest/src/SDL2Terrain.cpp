@@ -2242,12 +2242,16 @@ void SDL2Terrain::Render( SDL_Renderer* r, const CAnimAtr& aa )
 
     bool seenContent = false;
     int  emptyRun    = 0;          // consecutive content-free rows (bottom-stop hysteresis)
-    DWORD _gt = GetTickCount( );   // MEASURE: rebuild sub-phases (coarse ms → µs)
-    LARGE_INTEGER _qpf; QueryPerformanceFrequency( &_qpf );   // PROFILE: per-hex phase split
-    long long _accProj = 0, _accFeath = 0, _accTile = 0, _accWater = 0; LARGE_INTEGER _pa, _pb;
-    long long _accShade = 0, _accFog = 0; LARGE_INTEGER _sa, _sb, _fa, _fb;   // MEASURE: split the "other" bucket
-    long long _accAsm = 0; LARGE_INTEGER _aa0, _aa1;   // MEASURE: pure base-vertex ASSEMBLY (the
-    // retained-mesh re-emit floor — what zoom-replay would still pay after skipping resolution).
+    const bool profileRebuild = Perf::IsEnabled();
+    DWORD _gt = profileRebuild ? GetTickCount() : 0;
+    auto phaseStart = [profileRebuild]() -> uint64_t {
+        return profileRebuild ? Perf::Now() : 0;
+    };
+    auto finishPhase = [profileRebuild](uint64_t& total, uint64_t start) {
+        if (profileRebuild) total += Perf::Now() - start;
+    };
+    uint64_t _accProj = 0, _accFeath = 0, _accTile = 0, _accWater = 0;
+    uint64_t _accShade = 0, _accFog = 0, _accAsm = 0;
     int _hexCnt = 0;   // PROFILE: count of hexes emitted (margin/zoom hex-count vs per-hex cost)
 
     // Per-hex TileForHex memo for THIS rebuild. TileForHex(hex,dir) depends only on the
@@ -2457,9 +2461,9 @@ void SDL2Terrain::Render( SDL_Renderer* r, const CAnimAtr& aa )
             // any zoom by re-scaling instead of rebuilding.
             CPoint pts[4];
             CPoint cpts[4];
-            QueryPerformanceCounter( &_pa );
+            const uint64_t projectStart = phaseStart();
             aa.MapToContentHex( hexcoord, cpts );   // cpts[0]=Left 1=Top 2=Right 3=Bottom
-            QueryPerformanceCounter( &_pb ); _accProj += _pb.QuadPart - _pa.QuadPart;
+            finishPhase(_accProj, projectStart);
             // ulSnap-derived origin (_uzx0), NOT a live aa.m_ptUL re-read: this ran PER HEX,
             // so a pan landing mid-mesh moved the origin between rows — early rows meshed
             // against one origin, later rows against another ("a line cut the screen,
@@ -2496,9 +2500,9 @@ void SDL2Terrain::Render( SDL_Renderer* r, const CAnimAtr& aa )
             if ( type < 0 || type >= kNumTypeNames )
                 continue;
 
-            QueryPerformanceCounter( &_pa );
+            const uint64_t tileStart = phaseStart();
             const Tile* tile = cachedTile( phex );             // forest/road/variant (memoized)
-            QueryPerformanceCounter( &_pb ); _accTile += _pb.QuadPart - _pa.QuadPart;
+            finishPhase(_accTile, tileStart);
             // BLACK-DIAMOND guard. The old `!tile->tex[zoom] → continue` culled the hex from
             // EVERYTHING below — including the open-water/coast capture, which never draws the
             // static tile at all (those hexes are holes in s_rt filled by the live water layer).
@@ -2520,14 +2524,14 @@ void SDL2Terrain::Render( SDL_Renderer* r, const CAnimAtr& aa )
             float bL = 1.0f, bR = 1.0f;
             if ( tile && tile->shade )
             {
-                QueryPerformanceCounter( &_sa );
+                const uint64_t shadeStart = phaseStart();
                 CMapLoc3D c3d[4];
                 hexcoord.GetWorldHex( c3d );
                 int z0 = c3d[0].m_fixZ.Round(), z1 = c3d[1].m_fixZ.Round();
                 int z2 = c3d[2].m_fixZ.Round(), z3 = c3d[3].m_fixZ.Round();
                 bL = TriBrightness( z0, z1, z2, z3, true );
                 bR = TriBrightness( z0, z1, z2, z3, false );
-                QueryPerformanceCounter( &_sb ); _accShade += _sb.QuadPart - _sa.QuadPart;
+                finishPhase(_accShade, shadeStart);
             }
 
             // T6 SOFT fog-of-war: per-corner visibility = average of the nearby
@@ -2664,7 +2668,7 @@ void SDL2Terrain::Render( SDL_Renderer* r, const CAnimAtr& aa )
                 uvR = { 1.0f, 0.5f }; uvB = { 0.5f, 1.0f };
             }
 
-            QueryPerformanceCounter( &_aa0 );   // MEASURE: base-vertex assembly start
+            const uint64_t assemblyStart = phaseStart();   // MEASURE: base-vertex assembly start
             SDL_Vertex vL, vT, vR, vB;
             vL.position = { (float)pts[0].x, (float)pts[0].y }; vL.tex_coord = uvL;  // Left
             vT.position = { (float)pts[1].x, (float)pts[1].y }; vT.tex_coord = uvT;  // Top
@@ -2700,7 +2704,7 @@ void SDL2Terrain::Render( SDL_Renderer* r, const CAnimAtr& aa )
                                              bTranspose, tile->shade != 0, bL, bR,
                                              (int)s_featherBands.size( ), 0 } );   // feather range filled below
             }
-            QueryPerformanceCounter( &_aa1 ); _accAsm += _aa1.QuadPart - _aa0.QuadPart;   // MEASURE
+            finishPhase(_accAsm, assemblyStart);   // MEASURE
 
             // Capture OPEN-WATER tiles for the live layer: the hex (to re-pick the
             // current frame) + its 4 corner positions (texture space). Also cache a
@@ -2713,10 +2717,10 @@ void SDL2Terrain::Render( SDL_Renderer* r, const CAnimAtr& aa )
             // Shared code: enterrain::EmitWaterHex.
             if ( IsAnimatedTile( type ) )
             {
-                QueryPerformanceCounter( &_pa );
+                const uint64_t waterStart = phaseStart();
                 enterrain::EmitWaterHex( type, dindex, pts, aa.m_iDir & 3,
                                          resolveWaterAnim, resolveCoastAnim, hexNbr, layerSink );
-                QueryPerformanceCounter( &_pb ); _accWater += _pb.QuadPart - _pa.QuadPart;
+                finishPhase(_accWater, waterStart);
             }
 
             // Slope-shade overlay quad: grayscale brightness per triangle (bL/bR), same
@@ -2753,13 +2757,13 @@ void SDL2Terrain::Render( SDL_Renderer* r, const CAnimAtr& aa )
             // World-corner alphas → screen slots (L/T/R/B) for this camera rotation.
             const int* fperm = kFogSlotInv[aa.m_iDir & 3];
             float sf[4] = { fog[fperm[0]], fog[fperm[1]], fog[fperm[2]], fog[fperm[3]] };
-            QueryPerformanceCounter( &_fa );
+            const uint64_t fogStart = phaseStart();
             s_fogHex.push_back( phex );   // self visibility on re-sample (no GetHex)
             s_fogVerts.push_back( fogV( pts[0], sf[0] ) );   // 4 corners L,T,R,B (was 6 duplicated
             s_fogVerts.push_back( fogV( pts[1], sf[1] ) );   // verts) — drawn with QuadIndices(),
             s_fogVerts.push_back( fogV( pts[2], sf[2] ) );   // and the throttle re-sample rewrites
             s_fogVerts.push_back( fogV( pts[3], sf[3] ) );   // alphas by direct corner slot below.
-            QueryPerformanceCounter( &_fb ); _accFog += _fb.QuadPart - _fa.QuadPart;
+            finishPhase(_accFog, fogStart);
             if ( retainCap )   // CONTENT corners for the zoom replay (alpha re-sampled each tick)
                 s_fogCells.push_back( { phex, { cpts[0], cpts[1], cpts[2], cpts[3] } } );
 
@@ -2792,7 +2796,7 @@ void SDL2Terrain::Render( SDL_Renderer* r, const CAnimAtr& aa )
             // Open water itself stays a non-receiver (excluded below) for the same
             // wave-redraw reason. Feather runs at ALL zooms and only on a mesh REBUILD.
 
-            QueryPerformanceCounter( &_pa );
+            const uint64_t featherStart = phaseStart();
             // LAND feather at ALL zooms (parity with the original renderer, which edge-blended
             // at every zoom; the user sees the hard tile seams at z2/z3). This was gated to
             // z0/z1 when the 4-neighbour resolution meant fresh TileForHex calls (~3s at max
@@ -2802,7 +2806,7 @@ void SDL2Terrain::Render( SDL_Renderer* r, const CAnimAtr& aa )
             // the coastline's bands go to the water layer, others to this row's batch).
             enterrain::EmitFeatherHex( type, dindex, tile, pts, aa.m_iDir & 3, zoom,
                                        resolveWaterAnim, resolveStaticAnim, hexNbr, layerSink );
-            QueryPerformanceCounter( &_pb ); _accFeath += _pb.QuadPart - _pa.QuadPart;
+            finishPhase(_accFeath, featherStart);
         }
 
         drawRow();   // flush this row's base then feather batches (back-to-front)
@@ -2819,15 +2823,19 @@ void SDL2Terrain::Render( SDL_Renderer* r, const CAnimAtr& aa )
         if ( y > iTopY + 4 * ( ws.cy / __max( 1, ( 16 >> zoom ) ) + 8 ) + 64 + capExtraRows )
             break;  // hard safety bound (+ the captured zoom-out region's extra rows)
     }
-    Perf::CounterAdd( "reb.loop", (int)( ( GetTickCount( ) - _gt ) * 1000 ) ); _gt = GetTickCount( );
-    Perf::CounterAdd( "rb.proj", (int)( _accProj * 1000000 / _qpf.QuadPart ) );      // PROFILE
-    Perf::CounterAdd( "rb.feather", (int)( _accFeath * 1000000 / _qpf.QuadPart ) );  // PROFILE
-    Perf::CounterAdd( "rb.shade", (int)( _accShade * 1000000 / _qpf.QuadPart ) );    // PROFILE: GetWorldHex+TriBrightness
-    Perf::CounterAdd( "rb.fog",   (int)( _accFog   * 1000000 / _qpf.QuadPart ) );    // PROFILE: fog vertex build (every hex)
-    Perf::CounterAdd( "rb.hexes", _hexCnt );                                         // PROFILE
-    Perf::CounterAdd( "rb.tile",  (int)( _accTile  * 1000000 / _qpf.QuadPart ) );    // PROFILE: TileForHex
-    Perf::CounterAdd( "rb.water", (int)( _accWater * 1000000 / _qpf.QuadPart ) );    // PROFILE: water bands
-    Perf::CounterAdd( "rb.asm",   (int)( _accAsm   * 1000000 / _qpf.QuadPart ) );    // MEASURE: base-vert assembly (retained re-emit floor)
+    if (profileRebuild) {
+        LARGE_INTEGER _qpf;
+        QueryPerformanceFrequency(&_qpf);
+        Perf::CounterAdd( "reb.loop", (int)( ( GetTickCount( ) - _gt ) * 1000 ) ); _gt = GetTickCount( );
+        Perf::CounterAdd( "rb.proj", (int)( _accProj * 1000000 / _qpf.QuadPart ) );      // PROFILE
+        Perf::CounterAdd( "rb.feather", (int)( _accFeath * 1000000 / _qpf.QuadPart ) );  // PROFILE
+        Perf::CounterAdd( "rb.shade", (int)( _accShade * 1000000 / _qpf.QuadPart ) );    // PROFILE: GetWorldHex+TriBrightness
+        Perf::CounterAdd( "rb.fog",   (int)( _accFog   * 1000000 / _qpf.QuadPart ) );    // PROFILE: fog vertex build (every hex)
+        Perf::CounterAdd( "rb.hexes", _hexCnt );                                         // PROFILE
+        Perf::CounterAdd( "rb.tile",  (int)( _accTile  * 1000000 / _qpf.QuadPart ) );    // PROFILE: TileForHex
+        Perf::CounterAdd( "rb.water", (int)( _accWater * 1000000 / _qpf.QuadPart ) );    // PROFILE: water bands
+        Perf::CounterAdd( "rb.asm",   (int)( _accAsm   * 1000000 / _qpf.QuadPart ) );    // MEASURE: base-vert assembly (retained re-emit floor)
+    }
 
     // RETAINED MESH: a full capturing rebuild just (re)built s_baseCells for the current
     // (zoom,dir,editGen,loadGen) — mark the mirror valid so a later zoom-in can replay it.
@@ -2886,7 +2894,9 @@ void SDL2Terrain::Render( SDL_Renderer* r, const CAnimAtr& aa )
             }
         }
     }
-    Perf::CounterAdd( "reb.fognbr", (int)( ( GetTickCount( ) - _gt ) * 1000 ) ); _gt = GetTickCount( );
+    if (profileRebuild) {
+        Perf::CounterAdd( "reb.fognbr", (int)( ( GetTickCount( ) - _gt ) * 1000 ) ); _gt = GetTickCount( );
+    }
 
     // Draw the freshly-built mesh INTO the texture (target is still s_rt).
     SDL_SetRenderDrawBlendMode( r, SDL_BLENDMODE_BLEND );
@@ -2992,7 +3002,9 @@ void SDL2Terrain::Render( SDL_Renderer* r, const CAnimAtr& aa )
     SDL_RenderCopy( r, s_shadeRT, nullptr, nullptr );
     SDL_SetRenderTarget( r, s_shadeRT );
     SDL_RenderCopy( r, s_shadeHalf, nullptr, nullptr );
-    Perf::CounterAdd( "reb.gpu", (int)( ( GetTickCount( ) - _gt ) * 1000 ) );
+    if (profileRebuild) {
+        Perf::CounterAdd( "reb.gpu", (int)( ( GetTickCount( ) - _gt ) * 1000 ) );
+    }
 
     // Restore the window target/viewport. (The fog overlay is rendered in the common
     // tail below; the blit also happens there so the cached path shares it.)

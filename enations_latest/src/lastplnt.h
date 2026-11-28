@@ -363,7 +363,9 @@ class CConquerApp : public CConquerAppSuper
         { return ::LoadCursor( m_hInstance, MAKEINTRESOURCE( nIDResource ) ); }
 
     // Overrides
-    BOOL InitInstance( );
+    enum class StartupResult { Ready, Stopped, Failed };
+    StartupResult InitializeGame( );
+    BOOL InitInstance( ) override { return InitializeGame( ) == StartupResult::Ready; }
     int  ExitInstance( );
     int  Run( );
     BOOL BaseYield( );

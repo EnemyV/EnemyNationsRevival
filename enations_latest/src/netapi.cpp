@@ -440,7 +440,8 @@ static void OnMsgLeave( VPPLAYERID id )
                  (int)theGame.GetState( ), theNet.GetMode( ) );
 
     // if it was the server fix it
-    if ( pPlr == theGame.GetServer( ) )
+    const bool wasServer = pPlr == theGame.GetServer( );
+    if ( wasServer )
     {
         TRAP( );
         theGame.SetServer( NULL );
@@ -468,7 +469,7 @@ static void OnMsgLeave( VPPLAYERID id )
             pPlr->SetState( CPlayer::replace );
 
             // tell the others
-            CMsgCancelLoad msg( pPlr );
+            CMsgCancelLoad msg( id );
             theGame.PostToAllClients( &msg, sizeof( msg ), FALSE );
             break;
         }
@@ -515,6 +516,15 @@ static void OnMsgLeave( VPPLAYERID id )
         std::string sMsg = strPrintf( EnLoadStdString( IDS_MSG_NET_GOODBYE ).c_str(),
                                       pPlr->GetName( ) );
 
+        // A defeated seat has no surviving colony to run. Its disconnect still
+        // clears the network ID above.
+        if ( pPlr->GetState( ) == CPlayer::dead )
+            break;
+
+        // The leave event may arrive before the host's takeover command.
+        if ( !theGame.AmServer( ) && !wasServer && !pPlr->IsAI( ) )
+            theGame.AiTakeOverPlayer( pPlr, FALSE, FALSE );
+
         // have the AI take over
         if ( theGame.AmServer( ) )
         {
@@ -537,7 +547,7 @@ static void OnMsgLeave( VPPLAYERID id )
                 theGame.AiTakeOverPlayer( pPlr, TRUE );
 
             // tell the world
-            CNetToAi msg( pPlr );
+            CNetToAi msg( id );
             theGame.PostToAllClients( &msg, sizeof( msg ), FALSE );
 
             // kill chat
@@ -833,6 +843,10 @@ static BOOL SafeAssertMsgValid( CNetCmd const* pCmd, int iLen )
 
 void CGame::AddToQueue( CNetCmd const* pCmd, int iLen )
 {
+    if ( pCmd == NULL || iLen < static_cast<int>( sizeof( CNetCmd ) ) ||
+         iLen > static_cast<int>( VP_MAXSENDDATA ) )
+        return;
+
 #ifdef LOGGINGON
     if ( iLen == 0 )
     {
@@ -889,7 +903,6 @@ void CGame::AddToQueue( CNetCmd const* pCmd, int iLen )
     EnterCriticalSection( &cs );
 
     void* pBuf;
-    TRAP( iLen > VP_MAXSENDDATA );
 
     if ( iLen <= MSG_POOL_SIZE )
         pBuf = m_memPoolSmall.alloc();
@@ -3509,12 +3522,12 @@ void CGame::ProcessMessage(CNetCmd* pCmd )
     }
 
     case CNetCmd::cmd_to_ai: {
-        CPlayer* pPlr = theGame.GetPlayer( ( (CNetToAi*)pCmd )->m_iPlyrNum );
-        if ( pPlr == NULL )
-        {
-            TRAP( );
+        const int netId = ( (CNetToAi*)pCmd )->m_iPlyrNum;
+        if ( netId == 0 )
             break;
-        }
+        CPlayer* pPlr = theGame._GetPlayer( netId );
+        if ( !pPlr || pPlr->IsAI( ) || pPlr->GetState( ) == CPlayer::dead )
+            break;  // the leave notification may already have been processed
 
         EnMpDiagLog( "cmd_to_ai: plyr=%d name='%s' netnum=%d isMe=%d amServer=%d",
                      pPlr->GetPlyrNum( ), pPlr->GetName( ), pPlr->GetNetNum( ),

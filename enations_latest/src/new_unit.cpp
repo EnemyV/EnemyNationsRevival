@@ -11,6 +11,8 @@
 
 #include "enprobes.h"
 #include "stdafx.h"
+#include "vehicle_build_save.h"
+#include "combat_research.h"
 #include "SDL2BuildStructure.h"
 #include "SDL2BuildTransport.h"
 #include "SDL2BuildingWindow.h"
@@ -1361,10 +1363,12 @@ void CUnit::AssignData( CUnitData const* pData )
         m_iRange = __min( m_iRange, CVehicle::m_iMaxRange - 1 );
     }
     for ( int iInd = 0; iInd < CUnitData::num_attacks; iInd++ )
-        m_iAttack[iInd] =
-            (int)( 0.5f + GetOwner( )->GetAttackMult( ) *
-                              (float)( GetData( )->_GetAttack( iInd ) +
-                                       ( GetData( )->_GetAttack( iInd ) >> ( 4 - GetOwner( )->GetAttackLevel( ) ) ) ) );
+    {
+        const int base = GetData( )->_GetAttack( iInd );
+        const int level = GetOwner( )->GetAttackLevel( );
+        const int bonus = CombatResearchAttackBonus( base, level );
+        m_iAttack[iInd] = (int)( 0.5f + GetOwner( )->GetAttackMult( ) * ( base + bonus ) );
+    }
     m_iDefense =
         (int)( 0.5f + GetOwner( )->GetDefenseMult( ) *
                           (float)( GetData( )->_GetDefense( ) +
@@ -5293,12 +5297,13 @@ void CShipyardBuilding::Serialize( CArchive& ar )
         m_pVehRepairing = (CVehicle*)(intptr_t)iIndex;   // ID parked until FixUp (see above)
 
         ar >> iIndex;
-        if ( iIndex == 0 )
-            m_pBldUnt = NULL;
-        else
+        // The base record already restored the active build. The repair type
+        // is meaningful only when the record contains a repair vehicle ID.
+        if ( m_pVehRepairing != NULL )
         {
-            TRAP( );
-            AssignBldUnit( iIndex );
+            if ( m_pBldUnt == NULL )
+                AssignBldUnit( iIndex );
+            m_iMode = repair;
         }
 
         ASSERT( m_lstNext.GetCount( ) == 0 );
@@ -6708,7 +6713,7 @@ void CVehicleBuilding::Serialize( CArchive& ar )
         for ( int iInd = 0; iInd < CMaterialTypes::num_build_types; iInd++ ) ar << m_aiUsed[iInd];
 
         if ( m_pBldUnt == NULL )
-            ar << (LONG)0;
+            ar << (LONG)VehicleBuildSave::NoOrder;
         else
             ar << (LONG)m_pBldUnt->GetVehType( );
 
@@ -6723,10 +6728,11 @@ void CVehicleBuilding::Serialize( CArchive& ar )
 
         LONG iIndex;
         ar >> iIndex;
-        if ( iIndex == 0 )
+        const int buildType = VehicleBuildSave::DecodeOrder( iIndex, theGame.m_dwVer );
+        if ( buildType == VehicleBuildSave::NoOrder )
             m_pBldUnt = NULL;
         else
-            AssignBldUnit( iIndex );
+            AssignBldUnit( buildType );
 
         // Save release 7+ carries the queue count; older saves predate it (m_iNum stays at
         // its ctor default, so an old save still loses the queue tail — best effort).
