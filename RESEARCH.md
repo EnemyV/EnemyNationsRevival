@@ -2,6 +2,10 @@
 
 Generated from the shipped game data of the 3.00.016 release (`data/research/research.rif`, `data/units/units.rif`, `data/language/9/9.rif`; sources in `enations_latest/data/`) and, for the extra Revival topics, from the in-code setup in `enations_latest/src/research.cpp`.
 
+![Research tree](docs/tech-tree.png)
+
+(Vector version: [docs/tech-tree.svg](docs/tech-tree.svg))
+
 **How it works:** research runs in the Research Institute. A topic only shows up in the list once its *prerequisite topics* are discovered and its *required buildings* exist. "Unlocks" = buildings and vehicles that cannot be built without this topic (they may need other topics too). Topics without unlocks give an upgrade instead; the "After discovery" text says what.
 
 In the tutorial (Training Grounds) a topic also only appears from a certain mission on ("Tutorial mission").
