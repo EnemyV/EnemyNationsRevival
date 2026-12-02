@@ -1,0 +1,99 @@
+Enemy Nations - Keyboard and mouse controls (Revival 3.00.016)
+
+Sources: accelerator tables in enations_latest/src/lastplnt.rc (IDR_ACCEL,
+IDR_WORLD, IDR_AREA) and the SDL key/mouse handling in CWndArea
+(enations_latest/src/area.cpp).
+
+NOTE FOR NON-US KEYBOARDS
+  Keys are read by physical position (SDL scancode), not by the printed
+  symbol. The bracket/equals/minus keys below refer to their US positions:
+
+    US key   German (QWERTZ)        French (AZERTY)   Action
+    [        Ue (right of P)        ^ (right of P)    rotate building CCW
+    ]        + (right of Ue)        $                 rotate building CW
+    =        ' (acute, left of Bksp) =                zoom in
+    -        ss (sharp s)           )                 zoom out
+    , .      , .                    ; :               turn view CCW / CW
+
+  Numpad + and - zoom on every layout. Letter keys (B, R, U, X, O ...) are
+  also positional, but none of the used letters move on QWERTZ.
+
+
+PLACING BUILDINGS
+  (Pick a building first, so its footprint follows the cursor, before your
+  first left click on the map.)
+  ]                   Rotate footprint clockwise          (new in Revival)
+  [                   Rotate footprint counter-clockwise  (new in Revival)
+  Ctrl + Right click  Rotate footprint counter-clockwise  (original 1996;
+                      did not rotate in a test on 3.00.016 - use [ / ])
+  Shift + Left click  Queue the building on the selected crane instead of
+                      replacing its current job           (new in Revival)
+  Shift + Left drag   Lay a row of buildings along the drag (new in Revival)
+  Release Shift       Leave the build / road tool
+
+
+MAP AND VIEW
+  = or Numpad +       Zoom in                             (new in Revival)
+  - or Numpad -       Zoom out                            (new in Revival)
+  Mouse wheel         Zoom (two wheel notches per step)
+  ,  /  .             Turn the view counter-clockwise / clockwise
+                                                          (new in Revival)
+  Arrow keys          Scroll the map
+  Middle mouse drag   Pan the map
+  Home                Center on the selection (or your rocket if nothing
+                      is selected)
+
+
+UNIT COMMANDS (area map)
+  B                   Build
+  R                   Road (crane selected) / Route (other units)
+  U                   Unload
+  X                   Retreat
+  O                   Jump to opponent units
+  Delete              Destroy the selected unit
+  Insert              Cancel destroy
+  Esc                 Deselect
+  Ctrl + 0..9         Store the current selection as group 0..9
+  0..9                Recall group (Shift + 0..9 adds to the selection)
+
+
+MOUSE MODIFIERS
+  Left drag               Box select (combat units only)
+  Ctrl + Left drag        Box select including civilian vehicles
+  Shift + Left drag/click Add to the selection
+  Right click             Context command (move / attack / enter)
+  Right drag              Line move: spread units along the drawn line
+  Shift + Right click     On ground: queue a move waypoint. On a unit: show
+                          the unit info tooltip
+  Shift (held)            Show queued waypoints of the selected vehicles
+  Shift + road / repair   Queue each road segment / repair on the crane
+  Ctrl + Shift + Right    Force attack
+  Ctrl + Left click on
+    the world map         Open an additional area window (needs Radio research)
+
+
+GLOBAL KEYS (any window)
+  Ctrl+P              Pause / resume
+  Ctrl+S              Save
+  Ctrl+O              Options
+  Ctrl+A              Area map window
+  Ctrl+W              World map window
+  Ctrl+B              Buildings list
+  Ctrl+V              Vehicles list
+  Ctrl+R              Research
+  Ctrl+D              Diplomacy
+  Ctrl+M              Mail
+  Ctrl+H / Ctrl+U     Hide / show the toolbar
+  Ctrl+Tab            Next window
+  Ctrl+Shift+Tab      Previous window
+  Ctrl+F4             Close window
+  Alt+F4              Quit
+  F1                  Help
+  F2                  Boss key
+
+
+WORLD MAP WINDOW
+  E                   Toggle enemy display
+  R                   Toggle resources
+  U                   Toggle units
+  V                   Toggle visible area
