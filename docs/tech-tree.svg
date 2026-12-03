@@ -1,0 +1,420 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2060" height="1760" viewBox="0 0 2060 1760" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<rect width="100%" height="100%" fill="#16181d"/>
+<text x="40" y="62" fill="#f2f2f2" font-size="38" font-weight="700">Enemy Nations: research tree</text>
+<text x="40" y="96" fill="#9aa0a6" font-size="19">Revival 3.00.016, original 1996 topics. Arrows = prerequisites. Cost in research points.</text>
+<rect x="40" y="118" width="18" height="18" rx="4" fill="#3fae6a"/>
+<text x="66" y="133" fill="#d0d3d8" font-size="17">Economy</text>
+<rect x="163" y="118" width="18" height="18" rx="4" fill="#2aa3a3"/>
+<text x="189" y="133" fill="#d0d3d8" font-size="17">Buildings</text>
+<rect x="304" y="118" width="18" height="18" rx="4" fill="#e08a2e"/>
+<text x="330" y="133" fill="#d0d3d8" font-size="17">Vehicles</text>
+<rect x="436" y="118" width="18" height="18" rx="4" fill="#3a7bd5"/>
+<text x="462" y="133" fill="#d0d3d8" font-size="17">Naval</text>
+<rect x="541" y="118" width="18" height="18" rx="4" fill="#d64545"/>
+<text x="567" y="133" fill="#d0d3d8" font-size="17">Weapons</text>
+<rect x="664" y="118" width="18" height="18" rx="4" fill="#8a8fa3"/>
+<text x="690" y="133" fill="#d0d3d8" font-size="17">Armor</text>
+<rect x="769" y="118" width="18" height="18" rx="4" fill="#9b59d0"/>
+<text x="795" y="133" fill="#d0d3d8" font-size="17">Sensors</text>
+<rect x="892" y="118" width="18" height="18" rx="4" fill="#d4b43a"/>
+<text x="918" y="133" fill="#d0d3d8" font-size="17">Communication</text>
+<path d="M340 1419 C400 1419 400 600 454 600" stroke="#3a7bd5" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M460 600 l-9 -5 v10 z" fill="#3a7bd5" fill-opacity="0.8"/>
+<path d="M760 600 C820 600 820 600 874 600" stroke="#3a7bd5" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M880 600 l-9 -5 v10 z" fill="#3a7bd5" fill-opacity="0.8"/>
+<path d="M340 1041 C610 1041 610 600 874 600" stroke="#d64545" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M880 600 l-9 -5 v10 z" fill="#d64545" fill-opacity="0.8"/>
+<path d="M340 663 C610 663 610 600 874 600" stroke="#e08a2e" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M880 600 l-9 -5 v10 z" fill="#e08a2e" fill-opacity="0.8"/>
+<path d="M760 600 C820 600 820 1608 874 1608" stroke="#3a7bd5" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M880 1608 l-9 -5 v10 z" fill="#3a7bd5" fill-opacity="0.8"/>
+<path d="M340 1041 C610 1041 610 1608 874 1608" stroke="#d64545" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M880 1608 l-9 -5 v10 z" fill="#d64545" fill-opacity="0.8"/>
+<path d="M760 726 C820 726 820 1608 874 1608" stroke="#e08a2e" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M880 1608 l-9 -5 v10 z" fill="#e08a2e" fill-opacity="0.8"/>
+<path d="M760 1104 C820 1104 820 1608 874 1608" stroke="#e08a2e" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M880 1608 l-9 -5 v10 z" fill="#e08a2e" fill-opacity="0.8"/>
+<path d="M340 663 C400 663 400 726 454 726" stroke="#e08a2e" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M460 726 l-9 -5 v10 z" fill="#e08a2e" fill-opacity="0.8"/>
+<path d="M340 1041 C400 1041 400 1104 454 1104" stroke="#d64545" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M460 1104 l-9 -5 v10 z" fill="#d64545" fill-opacity="0.8"/>
+<path d="M340 1293 C400 1293 400 348 454 348" stroke="#e08a2e" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M460 348 l-9 -5 v10 z" fill="#e08a2e" fill-opacity="0.8"/>
+<path d="M340 537 C400 537 400 978 454 978" stroke="#2aa3a3" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M460 978 l-9 -5 v10 z" fill="#2aa3a3" fill-opacity="0.8"/>
+<path d="M760 726 C820 726 820 474 874 474" stroke="#e08a2e" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M880 474 l-9 -5 v10 z" fill="#e08a2e" fill-opacity="0.8"/>
+<path d="M760 978 C820 978 820 474 874 474" stroke="#2aa3a3" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M880 474 l-9 -5 v10 z" fill="#2aa3a3" fill-opacity="0.8"/>
+<path d="M340 1041 C400 1041 400 1230 454 1230" stroke="#d64545" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M460 1230 l-9 -5 v10 z" fill="#d64545" fill-opacity="0.8"/>
+<path d="M340 537 C400 537 400 1230 454 1230" stroke="#2aa3a3" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M460 1230 l-9 -5 v10 z" fill="#2aa3a3" fill-opacity="0.8"/>
+<path d="M340 1545 C400 1545 400 1608 454 1608" stroke="#d4b43a" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M460 1608 l-9 -5 v10 z" fill="#d4b43a" fill-opacity="0.8"/>
+<path d="M760 1608 C820 1608 820 222 874 222" stroke="#d4b43a" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M880 222 l-9 -5 v10 z" fill="#d4b43a" fill-opacity="0.8"/>
+<path d="M1180 222 C1240 222 1240 600 1294 600" stroke="#d4b43a" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M1300 600 l-9 -5 v10 z" fill="#d4b43a" fill-opacity="0.8"/>
+<path d="M340 537 C400 537 400 852 454 852" stroke="#2aa3a3" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M460 852 l-9 -5 v10 z" fill="#2aa3a3" fill-opacity="0.8"/>
+<path d="M760 978 C820 978 820 852 874 852" stroke="#2aa3a3" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M880 852 l-9 -5 v10 z" fill="#2aa3a3" fill-opacity="0.8"/>
+<path d="M760 852 C820 852 820 852 874 852" stroke="#3fae6a" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M880 852 l-9 -5 v10 z" fill="#3fae6a" fill-opacity="0.8"/>
+<path d="M340 537 C400 537 400 474 454 474" stroke="#2aa3a3" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M460 474 l-9 -5 v10 z" fill="#2aa3a3" fill-opacity="0.8"/>
+<path d="M340 537 C400 537 400 1356 454 1356" stroke="#2aa3a3" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M460 1356 l-9 -5 v10 z" fill="#2aa3a3" fill-opacity="0.8"/>
+<path d="M760 978 C820 978 820 978 874 978" stroke="#2aa3a3" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M880 978 l-9 -5 v10 z" fill="#2aa3a3" fill-opacity="0.8"/>
+<path d="M760 1356 C820 1356 820 978 874 978" stroke="#3fae6a" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M880 978 l-9 -5 v10 z" fill="#3fae6a" fill-opacity="0.8"/>
+<path d="M1180 474 C1240 474 1240 726 1294 726" stroke="#2aa3a3" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M1300 726 l-9 -5 v10 z" fill="#2aa3a3" fill-opacity="0.8"/>
+<path d="M1180 978 C1240 978 1240 726 1294 726" stroke="#3fae6a" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M1300 726 l-9 -5 v10 z" fill="#3fae6a" fill-opacity="0.8"/>
+<path d="M760 1356 C820 1356 820 1230 874 1230" stroke="#3fae6a" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M880 1230 l-9 -5 v10 z" fill="#3fae6a" fill-opacity="0.8"/>
+<path d="M340 1167 C610 1167 610 1230 874 1230" stroke="#3fae6a" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M880 1230 l-9 -5 v10 z" fill="#3fae6a" fill-opacity="0.8"/>
+<path d="M1180 978 C1240 978 1240 1104 1294 1104" stroke="#3fae6a" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M1300 1104 l-9 -5 v10 z" fill="#3fae6a" fill-opacity="0.8"/>
+<path d="M1180 1230 C1240 1230 1240 1104 1294 1104" stroke="#3fae6a" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M1300 1104 l-9 -5 v10 z" fill="#3fae6a" fill-opacity="0.8"/>
+<path d="M340 411 C400 411 400 222 454 222" stroke="#3fae6a" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M460 222 l-9 -5 v10 z" fill="#3fae6a" fill-opacity="0.8"/>
+<path d="M340 1041 C400 1041 400 1482 454 1482" stroke="#d64545" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M460 1482 l-9 -5 v10 z" fill="#d64545" fill-opacity="0.8"/>
+<path d="M760 1482 C820 1482 820 1356 874 1356" stroke="#9b59d0" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M880 1356 l-9 -5 v10 z" fill="#9b59d0" fill-opacity="0.8"/>
+<path d="M1180 1608 C1240 1608 1240 1356 1294 1356" stroke="#3a7bd5" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M1300 1356 l-9 -5 v10 z" fill="#3a7bd5" fill-opacity="0.8"/>
+<path d="M1180 1356 C1240 1356 1240 1356 1294 1356" stroke="#9b59d0" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M1300 1356 l-9 -5 v10 z" fill="#9b59d0" fill-opacity="0.8"/>
+<path d="M340 1041 C610 1041 610 348 874 348" stroke="#d64545" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M880 348 l-9 -5 v10 z" fill="#d64545" fill-opacity="0.8"/>
+<path d="M760 1104 C820 1104 820 348 874 348" stroke="#e08a2e" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M880 348 l-9 -5 v10 z" fill="#e08a2e" fill-opacity="0.8"/>
+<path d="M760 726 C1030 726 1030 978 1294 978" stroke="#e08a2e" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M1300 978 l-9 -5 v10 z" fill="#e08a2e" fill-opacity="0.8"/>
+<path d="M760 348 C1030 348 1030 978 1294 978" stroke="#e08a2e" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M1300 978 l-9 -5 v10 z" fill="#e08a2e" fill-opacity="0.8"/>
+<path d="M1180 348 C1240 348 1240 978 1294 978" stroke="#d64545" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M1300 978 l-9 -5 v10 z" fill="#d64545" fill-opacity="0.8"/>
+<path d="M1180 1356 C1450 1356 1450 978 1714 978" stroke="#9b59d0" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M1720 978 l-9 -5 v10 z" fill="#9b59d0" fill-opacity="0.8"/>
+<path d="M1600 978 C1660 978 1660 978 1714 978" stroke="#d64545" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M1720 978 l-9 -5 v10 z" fill="#d64545" fill-opacity="0.8"/>
+<path d="M340 663 C610 663 610 726 874 726" stroke="#e08a2e" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M880 726 l-9 -5 v10 z" fill="#e08a2e" fill-opacity="0.8"/>
+<path d="M760 348 C820 348 820 726 874 726" stroke="#e08a2e" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M880 726 l-9 -5 v10 z" fill="#e08a2e" fill-opacity="0.8"/>
+<path d="M340 537 C610 537 610 726 874 726" stroke="#2aa3a3" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M880 726 l-9 -5 v10 z" fill="#2aa3a3" fill-opacity="0.8"/>
+<path d="M760 726 C1030 726 1030 474 1294 474" stroke="#e08a2e" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M1300 474 l-9 -5 v10 z" fill="#e08a2e" fill-opacity="0.8"/>
+<path d="M760 1104 C1030 1104 1030 474 1294 474" stroke="#e08a2e" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M1300 474 l-9 -5 v10 z" fill="#e08a2e" fill-opacity="0.8"/>
+<path d="M760 978 C1030 978 1030 474 1294 474" stroke="#2aa3a3" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M1300 474 l-9 -5 v10 z" fill="#2aa3a3" fill-opacity="0.8"/>
+<path d="M1180 726 C1240 726 1240 474 1294 474" stroke="#d64545" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M1300 474 l-9 -5 v10 z" fill="#d64545" fill-opacity="0.8"/>
+<path d="M1180 474 C1450 474 1450 726 1714 726" stroke="#2aa3a3" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M1720 726 l-9 -5 v10 z" fill="#2aa3a3" fill-opacity="0.8"/>
+<path d="M1600 474 C1660 474 1660 726 1714 726" stroke="#d64545" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M1720 726 l-9 -5 v10 z" fill="#d64545" fill-opacity="0.8"/>
+<path d="M340 663 C610 663 610 1104 874 1104" stroke="#e08a2e" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M880 1104 l-9 -5 v10 z" fill="#e08a2e" fill-opacity="0.8"/>
+<path d="M760 348 C820 348 820 1104 874 1104" stroke="#e08a2e" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M880 1104 l-9 -5 v10 z" fill="#e08a2e" fill-opacity="0.8"/>
+<path d="M340 537 C610 537 610 1104 874 1104" stroke="#2aa3a3" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M880 1104 l-9 -5 v10 z" fill="#2aa3a3" fill-opacity="0.8"/>
+<path d="M760 726 C1030 726 1030 852 1294 852" stroke="#e08a2e" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M1300 852 l-9 -5 v10 z" fill="#e08a2e" fill-opacity="0.8"/>
+<path d="M760 1104 C1030 1104 1030 852 1294 852" stroke="#e08a2e" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M1300 852 l-9 -5 v10 z" fill="#e08a2e" fill-opacity="0.8"/>
+<path d="M760 978 C1030 978 1030 852 1294 852" stroke="#2aa3a3" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M1300 852 l-9 -5 v10 z" fill="#2aa3a3" fill-opacity="0.8"/>
+<path d="M1180 1104 C1240 1104 1240 852 1294 852" stroke="#8a8fa3" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M1300 852 l-9 -5 v10 z" fill="#8a8fa3" fill-opacity="0.8"/>
+<path d="M1180 474 C1450 474 1450 852 1714 852" stroke="#2aa3a3" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M1720 852 l-9 -5 v10 z" fill="#2aa3a3" fill-opacity="0.8"/>
+<path d="M1600 852 C1660 852 1660 852 1714 852" stroke="#8a8fa3" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M1720 852 l-9 -5 v10 z" fill="#8a8fa3" fill-opacity="0.8"/>
+<path d="M340 1041 C610 1041 610 1482 874 1482" stroke="#d64545" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M880 1482 l-9 -5 v10 z" fill="#d64545" fill-opacity="0.8"/>
+<path d="M340 663 C610 663 610 1482 874 1482" stroke="#e08a2e" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M880 1482 l-9 -5 v10 z" fill="#e08a2e" fill-opacity="0.8"/>
+<path d="M760 1104 C820 1104 820 1482 874 1482" stroke="#e08a2e" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M880 1482 l-9 -5 v10 z" fill="#e08a2e" fill-opacity="0.8"/>
+<path d="M760 726 C1030 726 1030 1230 1294 1230" stroke="#e08a2e" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M1300 1230 l-9 -5 v10 z" fill="#e08a2e" fill-opacity="0.8"/>
+<path d="M760 1482 C1030 1482 1030 1230 1294 1230" stroke="#9b59d0" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M1300 1230 l-9 -5 v10 z" fill="#9b59d0" fill-opacity="0.8"/>
+<path d="M1180 1482 C1240 1482 1240 1230 1294 1230" stroke="#d64545" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M1300 1230 l-9 -5 v10 z" fill="#d64545" fill-opacity="0.8"/>
+<path d="M1180 1356 C1450 1356 1450 1104 1714 1104" stroke="#9b59d0" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M1720 1104 l-9 -5 v10 z" fill="#9b59d0" fill-opacity="0.8"/>
+<path d="M1600 1230 C1660 1230 1660 1104 1714 1104" stroke="#d64545" stroke-opacity="0.55" stroke-width="2.4" fill="none"/>
+<path d="M1720 1104 l-9 -5 v10 z" fill="#d64545" fill-opacity="0.8"/>
+<rect x="40" y="233" width="300" height="104" rx="10" fill="#22252c" stroke="#3fae6a" stroke-width="2"/>
+<rect x="40" y="233" width="8" height="104" rx="3" fill="#3fae6a"/>
+<text x="60" y="261" fill="#ffffff" font-size="19" font-weight="700">Cargo Handling</text>
+<text x="328" y="261" fill="#3fae6a" font-size="16" font-weight="700" text-anchor="end">68k</text>
+<text x="60" y="285" fill="#c4c8ce" font-size="15.5">Cargo Ship; +10% truck cargo</text>
+<text x="60" y="304" fill="#c4c8ce" font-size="15.5">(Revival)</text>
+<rect x="40" y="359" width="300" height="104" rx="10" fill="#22252c" stroke="#3fae6a" stroke-width="2"/>
+<rect x="40" y="359" width="8" height="104" rx="3" fill="#3fae6a"/>
+<text x="60" y="387" fill="#ffffff" font-size="19" font-weight="700">New Mining Technology</text>
+<text x="328" y="387" fill="#3fae6a" font-size="16" font-weight="700" text-anchor="end">88k</text>
+<text x="60" y="411" fill="#c4c8ce" font-size="15.5">Mines and mills extract a little</text>
+<text x="60" y="430" fill="#c4c8ce" font-size="15.5">faster</text>
+<rect x="40" y="485" width="300" height="104" rx="10" fill="#22252c" stroke="#2aa3a3" stroke-width="2"/>
+<rect x="40" y="485" width="8" height="104" rx="3" fill="#2aa3a3"/>
+<text x="60" y="513" fill="#ffffff" font-size="19" font-weight="700">Mid-sized Buildings</text>
+<text x="328" y="513" fill="#2aa3a3" font-size="16" font-weight="700" text-anchor="end">58k</text>
+<text x="60" y="537" fill="#c4c8ce" font-size="15.5">Unlocks: Apartment, Office</text>
+<text x="60" y="556" fill="#c4c8ce" font-size="15.5">Building, Pillbox, Weapons</text>
+<text x="60" y="575" fill="#c4c8ce" font-size="15.5">Factory, Oil Power Plant, Repair ...</text>
+<rect x="40" y="611" width="300" height="104" rx="10" fill="#22252c" stroke="#e08a2e" stroke-width="2"/>
+<rect x="40" y="611" width="8" height="104" rx="3" fill="#e08a2e"/>
+<text x="60" y="639" fill="#ffffff" font-size="19" font-weight="700">Large Vehicles</text>
+<text x="328" y="639" fill="#e08a2e" font-size="16" font-weight="700" text-anchor="end">58k</text>
+<text x="60" y="663" fill="#c4c8ce" font-size="15.5">Unlocks: Bunker, Repair Facility,</text>
+<text x="60" y="682" fill="#c4c8ce" font-size="15.5">Heavy Rover, Infantry Carrier,</text>
+<text x="60" y="701" fill="#c4c8ce" font-size="15.5">Boss8800, Cannon</text>
+<rect x="40" y="737" width="300" height="104" rx="10" fill="#22252c" stroke="#3fae6a" stroke-width="2"/>
+<rect x="40" y="737" width="8" height="104" rx="3" fill="#3fae6a"/>
+<text x="60" y="765" fill="#ffffff" font-size="19" font-weight="700">Adv. Farming Methods</text>
+<text x="328" y="765" fill="#3fae6a" font-size="16" font-weight="700" text-anchor="end">88k</text>
+<text x="60" y="789" fill="#c4c8ce" font-size="15.5">Farms produce a lot more food</text>
+<rect x="40" y="863" width="300" height="104" rx="10" fill="#22252c" stroke="#3fae6a" stroke-width="2"/>
+<rect x="40" y="863" width="8" height="104" rx="3" fill="#3fae6a"/>
+<text x="60" y="891" fill="#ffffff" font-size="19" font-weight="700">Xilitium</text>
+<text x="328" y="891" fill="#3fae6a" font-size="16" font-weight="700" text-anchor="end">78k</text>
+<text x="60" y="915" fill="#c4c8ce" font-size="15.5">Unlocks: Xilitium Mine</text>
+<rect x="40" y="989" width="300" height="104" rx="10" fill="#22252c" stroke="#d64545" stroke-width="2"/>
+<rect x="40" y="989" width="8" height="104" rx="3" fill="#d64545"/>
+<text x="60" y="1017" fill="#ffffff" font-size="19" font-weight="700">Fire Control</text>
+<text x="328" y="1017" fill="#d64545" font-size="16" font-weight="700" text-anchor="end">58k</text>
+<text x="60" y="1041" fill="#c4c8ce" font-size="15.5">Unlocks: Command Center, Pillbox,</text>
+<text x="60" y="1060" fill="#c4c8ce" font-size="15.5">Bunker, Fort, Mortar, Cannon,</text>
+<text x="60" y="1079" fill="#c4c8ce" font-size="15.5">Rocket Launcher, Destroyer</text>
+<rect x="40" y="1115" width="300" height="104" rx="10" fill="#22252c" stroke="#3fae6a" stroke-width="2"/>
+<rect x="40" y="1115" width="8" height="104" rx="3" fill="#3fae6a"/>
+<text x="60" y="1143" fill="#ffffff" font-size="17" font-weight="700">New Manufacturing Proc.</text>
+<text x="328" y="1143" fill="#3fae6a" font-size="16" font-weight="700" text-anchor="end">88k</text>
+<text x="60" y="1167" fill="#c4c8ce" font-size="15.5">Vehicles finish a little faster</text>
+<rect x="40" y="1241" width="300" height="104" rx="10" fill="#22252c" stroke="#e08a2e" stroke-width="2"/>
+<rect x="40" y="1241" width="8" height="104" rx="3" fill="#e08a2e"/>
+<text x="60" y="1269" fill="#ffffff" font-size="19" font-weight="700">Armored Vehicles</text>
+<text x="328" y="1269" fill="#e08a2e" font-size="16" font-weight="700" text-anchor="end">48k</text>
+<text x="60" y="1293" fill="#c4c8ce" font-size="15.5">Unlocks: Dread Factory, Weapons</text>
+<text x="60" y="1312" fill="#c4c8ce" font-size="15.5">Factory, Repair Facility, Heavy</text>
+<text x="60" y="1331" fill="#c4c8ce" font-size="15.5">Rover, Infantry Carrier ...</text>
+<rect x="40" y="1367" width="300" height="104" rx="10" fill="#22252c" stroke="#3a7bd5" stroke-width="2"/>
+<rect x="40" y="1367" width="8" height="104" rx="3" fill="#3a7bd5"/>
+<text x="60" y="1395" fill="#ffffff" font-size="19" font-weight="700">Sailboats</text>
+<text x="328" y="1395" fill="#3a7bd5" font-size="16" font-weight="700" text-anchor="end">48k</text>
+<text x="60" y="1419" fill="#c4c8ce" font-size="15.5">Unlocks: Seaport, Marines</text>
+<rect x="40" y="1493" width="300" height="104" rx="10" fill="#22252c" stroke="#d4b43a" stroke-width="2"/>
+<rect x="40" y="1493" width="8" height="104" rx="3" fill="#d4b43a"/>
+<text x="60" y="1521" fill="#ffffff" font-size="19" font-weight="700">Radio</text>
+<text x="328" y="1521" fill="#d4b43a" font-size="16" font-weight="700" text-anchor="end">48k</text>
+<text x="60" y="1545" fill="#c4c8ce" font-size="15.5">Embassy; extra map windows</text>
+<rect x="460" y="170" width="300" height="104" rx="10" fill="#22252c" stroke="#3fae6a" stroke-width="2"/>
+<rect x="460" y="170" width="8" height="104" rx="3" fill="#3fae6a"/>
+<text x="480" y="198" fill="#ffffff" font-size="19" font-weight="700">Adv. Mining Technology</text>
+<text x="748" y="198" fill="#3fae6a" font-size="16" font-weight="700" text-anchor="end">148k</text>
+<text x="480" y="222" fill="#c4c8ce" font-size="15.5">Mines and mills extract a lot</text>
+<text x="480" y="241" fill="#c4c8ce" font-size="15.5">faster</text>
+<rect x="460" y="296" width="300" height="104" rx="10" fill="#22252c" stroke="#e08a2e" stroke-width="2"/>
+<rect x="460" y="296" width="8" height="104" rx="3" fill="#e08a2e"/>
+<text x="480" y="324" fill="#ffffff" font-size="19" font-weight="700">Tanks</text>
+<text x="748" y="324" fill="#e08a2e" font-size="16" font-weight="700" text-anchor="end">48k</text>
+<text x="480" y="348" fill="#c4c8ce" font-size="15.5">Unlocks: Destructor, Boss8800,</text>
+<text x="480" y="367" fill="#c4c8ce" font-size="15.5">Atomizer</text>
+<rect x="460" y="422" width="300" height="104" rx="10" fill="#22252c" stroke="#3fae6a" stroke-width="2"/>
+<rect x="460" y="422" width="8" height="104" rx="3" fill="#3fae6a"/>
+<text x="480" y="450" fill="#ffffff" font-size="19" font-weight="700">Bridge Building</text>
+<text x="748" y="450" fill="#3fae6a" font-size="16" font-weight="700" text-anchor="end">98k</text>
+<text x="480" y="474" fill="#c4c8ce" font-size="15.5">Build bridges over rivers</text>
+<rect x="460" y="548" width="300" height="104" rx="10" fill="#22252c" stroke="#3a7bd5" stroke-width="2"/>
+<rect x="460" y="548" width="8" height="104" rx="3" fill="#3a7bd5"/>
+<text x="480" y="576" fill="#ffffff" font-size="19" font-weight="700">Motorboats</text>
+<text x="748" y="576" fill="#3a7bd5" font-size="16" font-weight="700" text-anchor="end">58k</text>
+<text x="480" y="600" fill="#c4c8ce" font-size="15.5">Unlocks: Cargo Ship, Gunboat,</text>
+<text x="480" y="619" fill="#c4c8ce" font-size="15.5">Destroyer, Frigate, Landing Craft</text>
+<rect x="460" y="674" width="300" height="104" rx="10" fill="#22252c" stroke="#e08a2e" stroke-width="2"/>
+<rect x="460" y="674" width="8" height="104" rx="3" fill="#e08a2e"/>
+<text x="480" y="702" fill="#ffffff" font-size="19" font-weight="700">Heavy Vehicles</text>
+<text x="748" y="702" fill="#e08a2e" font-size="16" font-weight="700" text-anchor="end">98k</text>
+<text x="480" y="726" fill="#c4c8ce" font-size="15.5">Unlocks: Fort, Atomizer, Rocket</text>
+<text x="480" y="745" fill="#c4c8ce" font-size="15.5">Launcher</text>
+<rect x="460" y="800" width="300" height="104" rx="10" fill="#22252c" stroke="#3fae6a" stroke-width="2"/>
+<rect x="460" y="800" width="8" height="104" rx="3" fill="#3fae6a"/>
+<text x="480" y="828" fill="#ffffff" font-size="19" font-weight="700">Gas Turbines</text>
+<text x="748" y="828" fill="#3fae6a" font-size="16" font-weight="700" text-anchor="end">88k</text>
+<text x="480" y="852" fill="#c4c8ce" font-size="15.5">Unlocks: Oil Power Plant</text>
+<rect x="460" y="926" width="300" height="104" rx="10" fill="#22252c" stroke="#2aa3a3" stroke-width="2"/>
+<rect x="460" y="926" width="8" height="104" rx="3" fill="#2aa3a3"/>
+<text x="480" y="954" fill="#ffffff" font-size="19" font-weight="700">Large Buildings</text>
+<text x="748" y="954" fill="#2aa3a3" font-size="16" font-weight="700" text-anchor="end">88k</text>
+<text x="480" y="978" fill="#c4c8ce" font-size="15.5">Unlocks: Apartment, Office</text>
+<text x="480" y="997" fill="#c4c8ce" font-size="15.5">Building, Barracks, Bunker,</text>
+<text x="480" y="1016" fill="#c4c8ce" font-size="15.5">Assault Factory, Nuclear Power ...</text>
+<rect x="460" y="1052" width="300" height="104" rx="10" fill="#22252c" stroke="#e08a2e" stroke-width="2"/>
+<rect x="460" y="1052" width="8" height="104" rx="3" fill="#e08a2e"/>
+<text x="480" y="1080" fill="#ffffff" font-size="19" font-weight="700">Artillery</text>
+<text x="748" y="1080" fill="#e08a2e" font-size="16" font-weight="700" text-anchor="end">48k</text>
+<text x="480" y="1104" fill="#c4c8ce" font-size="15.5">Unlocks: Dread Factory, Assault</text>
+<text x="480" y="1123" fill="#c4c8ce" font-size="15.5">Factory, Repair Facility, Mortar,</text>
+<text x="480" y="1142" fill="#c4c8ce" font-size="15.5">Cannon, Rocket Launcher, Frigate</text>
+<rect x="460" y="1178" width="300" height="104" rx="10" fill="#22252c" stroke="#2aa3a3" stroke-width="2"/>
+<rect x="460" y="1178" width="8" height="104" rx="3" fill="#2aa3a3"/>
+<text x="480" y="1206" fill="#ffffff" font-size="19" font-weight="700">Fortifications</text>
+<text x="748" y="1206" fill="#2aa3a3" font-size="16" font-weight="700" text-anchor="end">88k</text>
+<text x="480" y="1230" fill="#c4c8ce" font-size="15.5">Unlocks: Pillbox, Bunker, Fort</text>
+<rect x="460" y="1304" width="300" height="104" rx="10" fill="#22252c" stroke="#3fae6a" stroke-width="2"/>
+<rect x="460" y="1304" width="8" height="104" rx="3" fill="#3fae6a"/>
+<text x="480" y="1332" fill="#ffffff" font-size="19" font-weight="700">New Construction Tech.</text>
+<text x="748" y="1332" fill="#3fae6a" font-size="16" font-weight="700" text-anchor="end">88k</text>
+<text x="480" y="1356" fill="#c4c8ce" font-size="15.5">Buildings finish a little faster</text>
+<rect x="460" y="1430" width="300" height="104" rx="10" fill="#22252c" stroke="#9b59d0" stroke-width="2"/>
+<rect x="460" y="1430" width="8" height="104" rx="3" fill="#9b59d0"/>
+<text x="480" y="1458" fill="#ffffff" font-size="19" font-weight="700">Radar</text>
+<text x="748" y="1458" fill="#9b59d0" font-size="16" font-weight="700" text-anchor="end">88k</text>
+<text x="480" y="1482" fill="#c4c8ce" font-size="15.5">New units see further</text>
+<rect x="460" y="1556" width="300" height="104" rx="10" fill="#22252c" stroke="#d4b43a" stroke-width="2"/>
+<rect x="460" y="1556" width="8" height="104" rx="3" fill="#d4b43a"/>
+<text x="480" y="1584" fill="#ffffff" font-size="19" font-weight="700">Mail</text>
+<text x="748" y="1584" fill="#d4b43a" font-size="16" font-weight="700" text-anchor="end">48k</text>
+<text x="480" y="1608" fill="#c4c8ce" font-size="15.5">Send mail to other leaders</text>
+<text x="480" y="1627" fill="#c4c8ce" font-size="15.5">(delivered by truck)</text>
+<rect x="880" y="170" width="300" height="104" rx="10" fill="#22252c" stroke="#d4b43a" stroke-width="2"/>
+<rect x="880" y="170" width="8" height="104" rx="3" fill="#d4b43a"/>
+<text x="900" y="198" fill="#ffffff" font-size="19" font-weight="700">E-mail</text>
+<text x="1168" y="198" fill="#d4b43a" font-size="16" font-weight="700" text-anchor="end">48k</text>
+<text x="900" y="222" fill="#c4c8ce" font-size="15.5">Instant e-mail to other leaders</text>
+<rect x="880" y="296" width="300" height="104" rx="10" fill="#22252c" stroke="#d64545" stroke-width="2"/>
+<rect x="880" y="296" width="8" height="104" rx="3" fill="#d64545"/>
+<text x="900" y="324" fill="#ffffff" font-size="19" font-weight="700">Larger Barrels</text>
+<text x="1168" y="324" fill="#d64545" font-size="16" font-weight="700" text-anchor="end">88k</text>
+<text x="900" y="348" fill="#c4c8ce" font-size="15.5">New units: longer gun range</text>
+<rect x="880" y="422" width="300" height="104" rx="10" fill="#22252c" stroke="#2aa3a3" stroke-width="2"/>
+<rect x="880" y="422" width="8" height="104" rx="3" fill="#2aa3a3"/>
+<text x="900" y="450" fill="#ffffff" font-size="17" font-weight="700">Adv. Military Buildings</text>
+<text x="1168" y="450" fill="#2aa3a3" font-size="16" font-weight="700" text-anchor="end">148k</text>
+<text x="900" y="474" fill="#c4c8ce" font-size="15.5">Unlocks: Fort, Dread Factory,</text>
+<text x="900" y="493" fill="#c4c8ce" font-size="15.5">Warship Factory</text>
+<rect x="880" y="548" width="300" height="104" rx="10" fill="#22252c" stroke="#3a7bd5" stroke-width="2"/>
+<rect x="880" y="548" width="8" height="104" rx="3" fill="#3a7bd5"/>
+<text x="900" y="576" fill="#ffffff" font-size="19" font-weight="700">Landing Craft</text>
+<text x="1168" y="576" fill="#3a7bd5" font-size="16" font-weight="700" text-anchor="end">68k</text>
+<text x="900" y="600" fill="#c4c8ce" font-size="15.5">Unlocks: Landing Craft</text>
+<rect x="880" y="674" width="300" height="104" rx="10" fill="#22252c" stroke="#d64545" stroke-width="2"/>
+<rect x="880" y="674" width="8" height="104" rx="3" fill="#d64545"/>
+<text x="900" y="702" fill="#ffffff" font-size="19" font-weight="700">HE Shells</text>
+<text x="1168" y="702" fill="#d64545" font-size="16" font-weight="700" text-anchor="end">88k</text>
+<text x="900" y="726" fill="#c4c8ce" font-size="15.5">New units: stronger shells</text>
+<rect x="880" y="800" width="300" height="104" rx="10" fill="#22252c" stroke="#3fae6a" stroke-width="2"/>
+<rect x="880" y="800" width="8" height="104" rx="3" fill="#3fae6a"/>
+<text x="900" y="828" fill="#ffffff" font-size="19" font-weight="700">Nuclear Power</text>
+<text x="1168" y="828" fill="#3fae6a" font-size="16" font-weight="700" text-anchor="end">148k</text>
+<text x="900" y="852" fill="#c4c8ce" font-size="15.5">Unlocks: Nuclear Power Plant</text>
+<rect x="880" y="926" width="300" height="104" rx="10" fill="#22252c" stroke="#3fae6a" stroke-width="2"/>
+<rect x="880" y="926" width="8" height="104" rx="3" fill="#3fae6a"/>
+<text x="900" y="954" fill="#ffffff" font-size="17" font-weight="700">Impr. Construction Tech.</text>
+<text x="1168" y="954" fill="#3fae6a" font-size="16" font-weight="700" text-anchor="end">148k</text>
+<text x="900" y="978" fill="#c4c8ce" font-size="15.5">Buildings finish significantly</text>
+<text x="900" y="997" fill="#c4c8ce" font-size="15.5">faster</text>
+<rect x="880" y="1052" width="300" height="104" rx="10" fill="#22252c" stroke="#8a8fa3" stroke-width="2"/>
+<rect x="880" y="1052" width="8" height="104" rx="3" fill="#8a8fa3"/>
+<text x="900" y="1080" fill="#ffffff" font-size="19" font-weight="700">Sandwiched Steel Armor</text>
+<text x="1168" y="1080" fill="#8a8fa3" font-size="16" font-weight="700" text-anchor="end">88k</text>
+<text x="900" y="1104" fill="#c4c8ce" font-size="15.5">New units: slightly better armor</text>
+<rect x="880" y="1178" width="300" height="104" rx="10" fill="#22252c" stroke="#3fae6a" stroke-width="2"/>
+<rect x="880" y="1178" width="8" height="104" rx="3" fill="#3fae6a"/>
+<text x="900" y="1206" fill="#ffffff" font-size="17" font-weight="700">Impr. Manufacturing Proc.</text>
+<text x="1168" y="1206" fill="#3fae6a" font-size="16" font-weight="700" text-anchor="end">148k</text>
+<text x="900" y="1230" fill="#c4c8ce" font-size="15.5">Vehicles finish significantly</text>
+<text x="900" y="1249" fill="#c4c8ce" font-size="15.5">faster</text>
+<rect x="880" y="1304" width="300" height="104" rx="10" fill="#22252c" stroke="#9b59d0" stroke-width="2"/>
+<rect x="880" y="1304" width="8" height="104" rx="3" fill="#9b59d0"/>
+<text x="900" y="1332" fill="#ffffff" font-size="19" font-weight="700">Advanced Radar</text>
+<text x="1168" y="1332" fill="#9b59d0" font-size="16" font-weight="700" text-anchor="end">148k</text>
+<text x="900" y="1356" fill="#c4c8ce" font-size="15.5">New units see much further</text>
+<rect x="880" y="1430" width="300" height="104" rx="10" fill="#22252c" stroke="#d64545" stroke-width="2"/>
+<rect x="880" y="1430" width="8" height="104" rx="3" fill="#d64545"/>
+<text x="900" y="1458" fill="#ffffff" font-size="19" font-weight="700">Precision Sights</text>
+<text x="1168" y="1458" fill="#d64545" font-size="16" font-weight="700" text-anchor="end">148k</text>
+<text x="900" y="1482" fill="#c4c8ce" font-size="15.5">New units: a little more accurate</text>
+<rect x="880" y="1556" width="300" height="104" rx="10" fill="#22252c" stroke="#3a7bd5" stroke-width="2"/>
+<rect x="880" y="1556" width="8" height="104" rx="3" fill="#3a7bd5"/>
+<text x="900" y="1584" fill="#ffffff" font-size="19" font-weight="700">Naval Construction</text>
+<text x="1168" y="1584" fill="#3a7bd5" font-size="16" font-weight="700" text-anchor="end">148k</text>
+<text x="900" y="1608" fill="#c4c8ce" font-size="15.5">Unlocks: Frigate</text>
+<rect x="1300" y="422" width="300" height="104" rx="10" fill="#22252c" stroke="#d64545" stroke-width="2"/>
+<rect x="1300" y="422" width="8" height="104" rx="3" fill="#d64545"/>
+<text x="1320" y="450" fill="#ffffff" font-size="19" font-weight="700">Enriched Shells</text>
+<text x="1588" y="450" fill="#d64545" font-size="16" font-weight="700" text-anchor="end">148k</text>
+<text x="1320" y="474" fill="#c4c8ce" font-size="15.5">New units: much stronger shells</text>
+<rect x="1300" y="548" width="300" height="104" rx="10" fill="#22252c" stroke="#d4b43a" stroke-width="2"/>
+<rect x="1300" y="548" width="8" height="104" rx="3" fill="#d4b43a"/>
+<text x="1320" y="576" fill="#ffffff" font-size="19" font-weight="700">Telephone</text>
+<text x="1588" y="576" fill="#d4b43a" font-size="16" font-weight="700" text-anchor="end">48k</text>
+<text x="1320" y="600" fill="#c4c8ce" font-size="15.5">Live chat with other leaders</text>
+<rect x="1300" y="674" width="300" height="104" rx="10" fill="#22252c" stroke="#3fae6a" stroke-width="2"/>
+<rect x="1300" y="674" width="8" height="104" rx="3" fill="#3fae6a"/>
+<text x="1320" y="702" fill="#ffffff" font-size="17" font-weight="700">Adv. Construction Tech.</text>
+<text x="1588" y="702" fill="#3fae6a" font-size="16" font-weight="700" text-anchor="end">248k</text>
+<text x="1320" y="726" fill="#c4c8ce" font-size="15.5">Buildings finish a lot faster</text>
+<rect x="1300" y="800" width="300" height="104" rx="10" fill="#22252c" stroke="#8a8fa3" stroke-width="2"/>
+<rect x="1300" y="800" width="8" height="104" rx="3" fill="#8a8fa3"/>
+<text x="1320" y="828" fill="#ffffff" font-size="19" font-weight="700">Titanium Armor</text>
+<text x="1588" y="828" fill="#8a8fa3" font-size="16" font-weight="700" text-anchor="end">148k</text>
+<text x="1320" y="852" fill="#c4c8ce" font-size="15.5">New units: much better armor</text>
+<rect x="1300" y="926" width="300" height="104" rx="10" fill="#22252c" stroke="#d64545" stroke-width="2"/>
+<rect x="1300" y="926" width="8" height="104" rx="3" fill="#d64545"/>
+<text x="1320" y="954" fill="#ffffff" font-size="19" font-weight="700">Improved Gunpowder</text>
+<text x="1588" y="954" fill="#d64545" font-size="16" font-weight="700" text-anchor="end">148k</text>
+<text x="1320" y="978" fill="#c4c8ce" font-size="15.5">New units: longer gun range</text>
+<text x="1320" y="997" fill="#c4c8ce" font-size="15.5">(more)</text>
+<rect x="1300" y="1052" width="300" height="104" rx="10" fill="#22252c" stroke="#3fae6a" stroke-width="2"/>
+<rect x="1300" y="1052" width="8" height="104" rx="3" fill="#3fae6a"/>
+<text x="1320" y="1080" fill="#ffffff" font-size="17" font-weight="700">Adv. Manufacturing Proc.</text>
+<text x="1588" y="1080" fill="#3fae6a" font-size="16" font-weight="700" text-anchor="end">248k</text>
+<text x="1320" y="1104" fill="#c4c8ce" font-size="15.5">Vehicles finish a lot faster</text>
+<rect x="1300" y="1178" width="300" height="104" rx="10" fill="#22252c" stroke="#d64545" stroke-width="2"/>
+<rect x="1300" y="1178" width="8" height="104" rx="3" fill="#d64545"/>
+<text x="1320" y="1206" fill="#ffffff" font-size="19" font-weight="700">Laser Sights</text>
+<text x="1588" y="1206" fill="#d64545" font-size="16" font-weight="700" text-anchor="end">248k</text>
+<text x="1320" y="1230" fill="#c4c8ce" font-size="15.5">New units: much more accurate</text>
+<rect x="1300" y="1304" width="300" height="104" rx="10" fill="#22252c" stroke="#9b59d0" stroke-width="2"/>
+<rect x="1300" y="1304" width="8" height="104" rx="3" fill="#9b59d0"/>
+<text x="1320" y="1332" fill="#ffffff" font-size="19" font-weight="700">OTH Radar</text>
+<text x="1588" y="1332" fill="#9b59d0" font-size="16" font-weight="700" text-anchor="end">248k</text>
+<text x="1320" y="1356" fill="#c4c8ce" font-size="15.5">New units: maximum sight range</text>
+<rect x="1720" y="674" width="300" height="104" rx="10" fill="#22252c" stroke="#d64545" stroke-width="2"/>
+<rect x="1720" y="674" width="8" height="104" rx="3" fill="#d64545"/>
+<text x="1740" y="702" fill="#ffffff" font-size="19" font-weight="700">Fuel-Air Explosive</text>
+<text x="2008" y="702" fill="#d64545" font-size="16" font-weight="700" text-anchor="end">248k</text>
+<text x="1740" y="726" fill="#c4c8ce" font-size="15.5">New units: strongest shells</text>
+<rect x="1720" y="800" width="300" height="104" rx="10" fill="#22252c" stroke="#8a8fa3" stroke-width="2"/>
+<rect x="1720" y="800" width="8" height="104" rx="3" fill="#8a8fa3"/>
+<text x="1740" y="828" fill="#ffffff" font-size="19" font-weight="700">Durallium Armor</text>
+<text x="2008" y="828" fill="#8a8fa3" font-size="16" font-weight="700" text-anchor="end">248k</text>
+<text x="1740" y="852" fill="#c4c8ce" font-size="15.5">New units: best armor</text>
+<rect x="1720" y="926" width="300" height="104" rx="10" fill="#22252c" stroke="#d64545" stroke-width="2"/>
+<rect x="1720" y="926" width="8" height="104" rx="3" fill="#d64545"/>
+<text x="1740" y="954" fill="#ffffff" font-size="19" font-weight="700">Turbo Ignitors</text>
+<text x="2008" y="954" fill="#d64545" font-size="16" font-weight="700" text-anchor="end">248k</text>
+<text x="1740" y="978" fill="#c4c8ce" font-size="15.5">New units: much longer gun range</text>
+<rect x="1720" y="1052" width="300" height="104" rx="10" fill="#22252c" stroke="#d64545" stroke-width="2"/>
+<rect x="1720" y="1052" width="8" height="104" rx="3" fill="#d64545"/>
+<text x="1740" y="1080" fill="#ffffff" font-size="19" font-weight="700">Radar Sights</text>
+<text x="2008" y="1080" fill="#d64545" font-size="16" font-weight="700" text-anchor="end">320k</text>
+<text x="1740" y="1104" fill="#c4c8ce" font-size="15.5">New units: most accurate</text>
+<text x="40" y="1732" fill="#7d838b" font-size="15">Not shown: free story topics (Balloons ... Rockets; Rockets is still needed for the Rocket Launcher) and the extra in-code Revival lines. Details: RESEARCH.md</text>
+</svg>
